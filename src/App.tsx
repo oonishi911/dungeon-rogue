@@ -95,8 +95,6 @@ export function App() {
     case 'choose':
       return (
         <DungeonSelectScreen
-          records={save.records}
-          memories={save.memories}
           onNotice={() => setNotice(true)}
           onBestiary={() => setBestiaryOpen(true)}
           onChoose={(dungeon) => {
