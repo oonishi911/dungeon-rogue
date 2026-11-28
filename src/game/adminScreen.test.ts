@@ -29,6 +29,7 @@ import {
   type AdminTab,
 } from './adminScreen';
 import { dungeonPath } from './dungeons';
+import { imagePathFor } from './dungeonImage';
 import { addEnemy, removeEnemy, serializeEnemyMaster, setWeight, type Encounters, type EnemyMaster } from './enemyMaster';
 // 関数を確かめるための、決まった中身のデータ（管理画面で enemies.json やダンジョンの設定を変えても、こちらは変わらない）
 import sample from './enemyMaster.sample.json';
@@ -89,6 +90,37 @@ const goblinHp = (d: AdminData) => void (d.enemies.enemies.goblin!.hp += 1);
 const floorCount = (d: AdminData) => void (d.dungeons.standard!.floors.count += 1);
 
 describe('管理画面の公開（敵のデータと、いくつものダンジョンの設定をまとめて扱う）', () => {
+  it('カードの画像：選んだばかりの画像は画像のファイルとして作り、設定ファイルにはそのパスを書く。前の画像は消す', () => {
+    const png = 'data:image/png;base64,iVBORw0KGgo=';
+    const draft = edited((d) => void (d.dungeons.cave!.image = png));
+    const plan = planPublish(BASE, draft);
+    const path = imagePathFor('cave', png);
+    expect(/^dungeon-images\/cave-[0-9a-f]{8}\.png$/.test(path)).toBe(true);
+    expect(plan.files).toContainEqual({ path: `public/${path}`, text: 'iVBORw0KGgo=', base: null, binary: true });
+    expect(plan.files.find((f) => f.path === dungeonPath('cave'))!.text).toContain(`"image": "${path}"`);
+    expect(plan.changes).toContain('ほら穴：カードの画像を設定');
+    expect(plan.published.dungeons.cave!.image).toBe(path);
+    expect(plan.problems).toEqual([]);
+
+    // 公開したあと、別の画像に変える：新しい画像を作り、前の画像を消す
+    const after = copyJson(plan.published);
+    const jpg = 'data:image/jpeg;base64,/9j/4AAQ';
+    const next = copyJson(after);
+    next.dungeons.cave!.image = jpg;
+    const plan2 = planPublish(after, next);
+    expect(plan2.files).toContainEqual({ path: `public/${path}`, text: null, base: null, binary: true });
+    expect(plan2.files.some((f) => f.path.endsWith('.jpg') && f.binary)).toBe(true);
+    expect(plan2.changes).toContain('ほら穴：カードの画像を変更');
+
+    // 外す：画像を消し、設定ファイルから項目をなくす
+    const off = copyJson(after);
+    delete off.dungeons.cave!.image;
+    const plan3 = planPublish(after, off);
+    expect(plan3.files).toContainEqual({ path: `public/${path}`, text: null, base: null, binary: true });
+    expect(plan3.files.find((f) => f.path === dungeonPath('cave'))!.text).not.toContain('image');
+    expect(plan3.changes).toContain('ほら穴：カードの画像を外す');
+  });
+
   it('何も変えていなければ、保存するものも直すところもない', () => {
     const plan = planPublish(BASE, copyJson(BASE));
     expect(plan.changes).toEqual([]);

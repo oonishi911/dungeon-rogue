@@ -7,6 +7,7 @@
 // encounters はダンジョンの属性ごとに出る敵（敵のマスター enemies.json から選ぶ）。
 // 読めない値が入っていたら、ゲームを動かさずにエラーにする（テストで見つかるので、公開はされない）
 
+import { imageProblems } from './dungeonImage';
 import { cleanEncounters, describeEncounterChanges, encounterProblems, type EnemyMaster, type Encounters } from './enemyMaster';
 import type { EnemyId, SpellId } from './types';
 
@@ -90,6 +91,7 @@ export interface GenSettings {
 export interface DungeonFile extends GenSettings {
   name: string; // ダンジョンを選ぶ画面に出す名前
   description: string; // ダンジョンを選ぶ画面に出す説明（なくてもよい）
+  image?: string; // ダンジョンを選ぶ画面のカードの画像（なくてもよい。dungeonImage.ts）
   encounters: Encounters; // ダンジョンの属性ごとに、道中に出る敵とボス
 }
 
@@ -348,6 +350,7 @@ export function dungeonProblems(data: unknown, master: Pick<EnemyMaster, 'enemie
   else if (data.name.length > DUNGEON_LIMITS.name.max) problems.push(`名前は${DUNGEON_LIMITS.name.max}文字まで`);
   if (typeof data.description !== 'string') problems.push('説明がない（なければ空の文字にする）');
   else if (data.description.length > DUNGEON_LIMITS.description.max) problems.push(`説明は${DUNGEON_LIMITS.description.max}文字まで`);
+  problems.push(...imageProblems(data.image));
   return [...problems, ...genProblems(data), ...encounterProblems(data.encounters, master)];
 }
 
@@ -360,8 +363,8 @@ export function parseDungeon(id: string, data: unknown, master: Pick<EnemyMaster
 
 /** リポジトリに保存する形（項目の並び順をそろえた、2つ空けの JSON。最後に改行） */
 export function serializeDungeon(d: DungeonFile): string {
-  const { name, description, floors, rooms, enemies, growth, magic, spells, encounters } = d;
-  return `${JSON.stringify({ name, description, floors, rooms, enemies, growth, magic, spells, encounters: cleanEncounters(encounters) }, null, 2)}\n`;
+  const { name, description, image, floors, rooms, enemies, growth, magic, spells, encounters } = d;
+  return `${JSON.stringify({ name, description, ...(image ? { image } : {}), floors, rooms, enemies, growth, magic, spells, encounters: cleanEncounters(encounters) }, null, 2)}\n`;
 }
 
 /** ダンジョンの設定ファイルの、変えたところ（名前・説明・マップと探索の設定・出る敵）。names と alive は、敵の名前と、今も敵のデータにいるか */
@@ -369,6 +372,7 @@ export function describeDungeonChanges(before: DungeonFile, after: DungeonFile, 
   const out: string[] = [];
   if (before.name !== after.name) out.push(`名前：${before.name} → ${after.name}`);
   if (before.description !== after.description) out.push('説明を変更');
+  if (before.image !== after.image) out.push(after.image ? (before.image ? 'カードの画像を変更' : 'カードの画像を設定') : 'カードの画像を外す');
   return [...out, ...describeGenChanges(before, after), ...describeEncounterChanges(before.encounters, after.encounters, names, alive)];
 }
 

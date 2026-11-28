@@ -10,6 +10,7 @@ import { DEFAULT_DUNGEON_ID, sortDungeonIds } from '../game/dungeons';
 import { enemyIds, LIMITS, MASTER_TRAITS, setWeight, TRAIT_LABELS, weightOf, type DungeonEnemies, type EnemyMaster, type Encounters } from '../game/enemyMaster';
 import { textError } from '../game/fieldCheck';
 import { DUNGEON_LIMITS, type DungeonFile } from '../game/genMaster';
+import { IMAGE_SIZE, imageProblems, imageUrl } from '../game/dungeonImage';
 import type { EnemyId, TraitId } from '../game/types';
 import { enemyStrength } from '../game/enemyView';
 import { cls, NumberField, ResetMark, TextField, useNarrow } from './adminParts';
@@ -78,6 +79,23 @@ export function AboutPanel(props: {
           <DescriptionField value={draft.description} changed={draft.description !== base?.description} onChange={(v) => props.setDraft((d) => ({ ...d, description: v }))} />
           <span className="gen__hint">{DUNGEON_LIMITS.description.max}文字まで（なくてもよい）</span>
         </div>
+        <div className="gen__field gen__field--wide">
+          <span className="gen__label">カードの画像</span>
+          <CardImageField
+            value={draft.image}
+            changed={draft.image !== base?.image}
+            onChange={(image) =>
+              props.setDraft((d) => {
+                const next = { ...d, image };
+                if (!image) delete next.image; // 画像を外したら、項目ごとなくす（設定ファイルにも書かない）
+                return next;
+              })
+            }
+          />
+          <span className="gen__hint">
+            ダンジョンを選ぶ画面のカードの上に出る（なくてもよい）。横長 16:9 に切り抜き、{IMAGE_SIZE.width}×{IMAGE_SIZE.height} に縮めて保存する
+          </span>
+        </div>
       </div>
 
       <DuplicateDungeon from={draft.name || id} ids={props.allIds} names={[...props.allNames.values()]} disabled={props.busy} onDuplicate={props.onDuplicate} />
@@ -93,6 +111,71 @@ export function AboutPanel(props: {
         </p>
       </div>
     </section>
+  );
+}
+
+/** 画像を横長 16:9 に切り抜いて（はみ出す側を真ん中で切る）、IMAGE_SIZE に縮め、画像そのもの（data:）にする */
+async function shrinkImage(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const { width, height } = IMAGE_SIZE;
+  const scale = Math.max(width / bitmap.width, height / bitmap.height);
+  const sw = width / scale;
+  const sh = height / scale;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('画像を読めませんでした');
+  ctx.drawImage(bitmap, (bitmap.width - sw) / 2, (bitmap.height - sh) / 2, sw, sh, 0, 0, width, height);
+  bitmap.close();
+  const webp = canvas.toDataURL('image/webp', 0.82);
+  // webp で書き出せないブラウザ（png が返る）では、jpeg にする
+  return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.85);
+}
+
+/** カードの画像の欄：選ぶ・外す・見本 */
+function CardImageField({ value, changed, onChange }: { value: string | undefined; changed: boolean; onChange: (image: string | undefined) => void }) {
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const problems = imageProblems(value);
+  return (
+    <div className={cls('card-image', changed)}>
+      {value ? (
+        <img className="card-image__preview" src={imageUrl(value, import.meta.env.BASE_URL)} alt="カードの画像の見本" width={IMAGE_SIZE.width / 4} height={IMAGE_SIZE.height / 4} />
+      ) : (
+        <span className="card-image__empty">画像なし</span>
+      )}
+      <div className="card-image__actions">
+        <label className="explore__wait card-image__pick">
+          {loading ? '読み込み中…' : value ? '画像を変える' : '画像を選ぶ'}
+          <input
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            disabled={loading}
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (!file) return;
+              setError('');
+              setLoading(true);
+              try {
+                onChange(await shrinkImage(file));
+              } catch {
+                setError('画像を読めませんでした（png・jpeg・webp を選んでください）');
+              } finally {
+                setLoading(false);
+              }
+            }}
+          />
+        </label>
+        {value && (
+          <button type="button" className="explore__wait" onClick={() => onChange(undefined)}>
+            画像を外す
+          </button>
+        )}
+      </div>
+      {(error || problems[0]) && <span className="admin__error">{error || problems[0]}</span>}
+    </div>
   );
 }
 

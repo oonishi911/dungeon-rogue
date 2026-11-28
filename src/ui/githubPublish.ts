@@ -57,6 +57,8 @@ export interface PublishItem {
   path: string;
   text: string | null;
   base: string | null;
+  /** 画像など、文字でないファイル（text は base64）。中身がほかの変更と重なったかは確かめない（名前に中身から作った文字が入るため） */
+  binary?: boolean;
 }
 
 const NEWER = '公開版より新しい変更が、すでにリポジトリに入っています。公開が終わるのを待ち、画面を読み込み直してから変更してください';
@@ -75,11 +77,18 @@ export async function publishFiles(token: string, items: PublishItem[], message:
     // ないファイルは null（作るファイルは、まだないはず。消すファイルや書き換えるファイルが、もうなければ、ほかの変更が先に入っている）
     items.map((item) => api(token, `/contents/${item.path}?ref=${head}`, undefined, true) as Promise<{ content: string } | null>),
   );
-  if (current.some((c, i) => (c === null ? null : decode(c.content)) !== items[i]!.base)) throw new PublishError(NEWER);
+  if (current.some((c, i) => !items[i]!.binary && (c === null ? null : decode(c.content)) !== items[i]!.base)) throw new PublishError(NEWER);
 
-  // 消すファイルは sha を null にする（GitHub の決まり）
-  const entries = items.map((item) =>
-    item.text === null ? { path: item.path, mode: '100644', type: 'blob', sha: null } : { path: item.path, mode: '100644', type: 'blob', content: item.text },
+  // 文字でないファイル（画像）は、先に中身（blob）を base64 で送っておく。もうない画像を消すことは、しない
+  const kept = items.filter((item, i) => !(item.binary && item.text === null && current[i] === null));
+  const entries = await Promise.all(
+    kept.map(async (item) => {
+      // 消すファイルは sha を null にする（GitHub の決まり）
+      if (item.text === null) return { path: item.path, mode: '100644', type: 'blob', sha: null };
+      if (!item.binary) return { path: item.path, mode: '100644', type: 'blob', content: item.text };
+      const blob = (await api(token, '/git/blobs', { method: 'POST', body: JSON.stringify({ content: item.text, encoding: 'base64' }) })) as { sha: string };
+      return { path: item.path, mode: '100644', type: 'blob', sha: blob.sha };
+    }),
   );
   const newTree = (await api(token, '/git/trees', {
     method: 'POST',

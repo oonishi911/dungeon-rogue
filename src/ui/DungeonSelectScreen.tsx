@@ -1,9 +1,10 @@
 // 挑戦の始まり：どのダンジョンに挑むかを選ぶ画面。
 // 並ぶのは src/game/dungeons/ にある設定ファイル（管理画面で作ったダンジョン）すべて。
-// 2026-11-29：見せるのはダンジョンの名前だけ（説明・階の数・広さ・記録・取り戻した記憶は出さない）。広い画面では横に並べる
+// 2026-11-29：見せるのはダンジョンの名前と、カードの画像だけ（画像は管理画面で設定する。なくてもよい）。広い画面では横に並べる
 
 import { useState } from 'react';
 import { DUNGEON_IDS, dungeonOf } from '../game/dungeons';
+import { imageUrl } from '../game/dungeonImage';
 import { GearIcon, SettingsDialog } from './SettingsDialog';
 
 interface DungeonSelectScreenProps {
@@ -40,6 +41,7 @@ export function DungeonSelectScreen({ onChoose, onNotice, onBestiary }: DungeonS
           return (
             <li key={id} className="choose__item">
               <section aria-labelledby={headingId}>
+                {d.image && <img className="choose__image" src={imageUrl(d.image, import.meta.env.BASE_URL)} alt="" loading="lazy" decoding="async" />}
                 <h2 id={headingId} className="panel__title choose__name">
                   {d.name}
                 </h2>

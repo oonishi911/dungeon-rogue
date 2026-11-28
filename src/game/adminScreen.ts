@@ -7,6 +7,7 @@
 // ・書きかけの変更（下書き）を、ブラウザに残して、次に開いたときに戻す決まり
 
 import { DEFAULT_DUNGEON_ID, dungeonPath, sortDungeonIds } from './dungeons';
+import { IMAGE_PATH, imageDataParts, imagePathFor, imageProblems, isImageData } from './dungeonImage';
 import { describeChanges, encountersWithout, masterProblems, removeEnemy, serializeEnemyMaster, traitsWithBoss, TRAIT_LABELS, type EnemyMaster } from './enemyMaster';
 import { describeDungeonChanges, DUNGEON_LIMITS, dungeonProblems, serializeDungeon, type DungeonFile } from './genMaster';
 import { describeEchoChanges, echoProblems, serializeEchoMaster, type EchoMaster } from './echoMaster';
@@ -186,6 +187,8 @@ export interface PublishFile {
   path: string;
   text: string | null;
   base: string | null;
+  /** 画像など、文字でないファイル（text は base64。base は見ない） */
+  binary?: boolean;
 }
 
 export interface PublishPlan {
@@ -197,6 +200,8 @@ export interface PublishPlan {
   files: PublishFile[];
   /** コミットの説明 */
   message: string;
+  /** 公開したあとの姿（選んだばかりの画像は、保存した画像のパスに置き換えたもの）。公開したら、これを公開版にも下書きにもする */
+  published: AdminData;
 }
 
 /** 公開版 base から draft に変えるときの、保存するファイルと説明 */
@@ -222,9 +227,14 @@ export function planPublish(base: AdminData, draft: AdminData): PublishPlan {
   const names = (id: EnemyId) => draft.enemies.enemies[id]?.name || base.enemies.enemies[id]?.name || id;
   const alive = (id: EnemyId) => id in draft.enemies.enemies;
   const dungeonChanges: string[] = [];
+  const savedDungeons: Record<string, DungeonFile> = {};
   for (const id of sortDungeonIds([...new Set([...Object.keys(base.dungeons), ...Object.keys(draft.dungeons)])])) {
     const b = base.dungeons[id];
-    const d = draft.dungeons[id];
+    // カードの画像：選んだばかりの画像（下書き）は、画像のファイルとして保存し、設定ファイルにはパスを書く。前の画像のファイルは消す
+    const d = draft.dungeons[id] && withSavedImage(id, draft.dungeons[id]!, files);
+    if (d) savedDungeons[id] = d;
+    const oldImage = b?.image;
+    if (oldImage && IMAGE_PATH.test(oldImage) && oldImage !== d?.image) files.push({ path: `public/${oldImage}`, text: null, base: null, binary: true });
     const path = dungeonPath(id);
     if (!b && d) {
       dungeonChanges.push(`ダンジョン「${d.name}」（${id}）を作る`);
@@ -252,7 +262,16 @@ export function planPublish(base: AdminData, draft: AdminData): PublishPlan {
     problems: [...masterProblems(draft.enemies), ...itemProblems(draft.items).map((p) => `品物：${p}`), ...echoProblems(draft.echoes).map((p) => `残響：${p}`), ...statusProblems(draft.statuses).map((p) => `状態異常：${p}`), ...draftDungeonProblems(draft)],
     files,
     message: `${what}を更新する（管理画面から）\n\n${changes.map((c) => `- ${c}`).join('\n')}`,
+    published: { ...draft, dungeons: savedDungeons },
   };
+}
+
+/** 下書きのダンジョンの画像が、選んだばかりのもの（画像そのもの）なら、保存する画像のファイルを files に足し、設定にはそのパスを書く */
+function withSavedImage(id: string, d: DungeonFile, files: PublishFile[]): DungeonFile {
+  if (!isImageData(d.image) || imageProblems(d.image).length) return d;
+  const path = imagePathFor(id, d.image);
+  files.push({ path: `public/${path}`, text: imageDataParts(d.image).base64, base: null, binary: true });
+  return { ...d, image: path };
 }
 
 /** ダンジョンの設定ファイルの、直すところ（どのダンジョンのことかを頭に付ける）。ID と、名前が重なっていないかも確かめる */

@@ -115,7 +115,11 @@ export function Admin() {
 
   const onPublish = () => {
     if (plan.problems.length || !plan.files.length) return;
-    void publisher.send(plan.files, plan.message, () => setBase(copyJson(draft)));
+    void publisher.send(plan.files, plan.message, () => {
+      // 選んだばかりの画像は、保存した画像のパスに置き換わる（公開版も下書きも、その形にする）
+      setBase(copyJson(plan.published));
+      setDraft(copyJson(plan.published));
+    });
   };
   const onReset = () => {
     setDraft(copyJson(base));
