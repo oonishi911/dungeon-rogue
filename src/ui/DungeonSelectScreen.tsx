@@ -1,6 +1,6 @@
 // 挑戦の始まり：どのダンジョンに挑むかを選ぶ画面。
 // 並ぶのは src/game/dungeons/ にある設定ファイル（管理画面で作ったダンジョン）すべて。
-// ダンジョンごとに、階の数・広さ・満腹度を見せる（ダンジョンの属性は、選んだあとに決まる）
+// ダンジョンごとに、階の数・広さを見せる（満腹度は見せない。2026-11-29。ダンジョンの属性は、選んだあとに決まる）
 // 2026-11-28：これまでの記録（挑んだ回数・いちばん深い階・踏破）と、取り戻した記憶の数も見せる。広い画面では横に並べる
 
 import { useState } from 'react';
@@ -63,10 +63,6 @@ export function DungeonSelectScreen({ records, memories, onChoose, onNotice, onB
                     <dd>
                       {d.floors.size}×{d.floors.size}マス
                     </dd>
-                  </div>
-                  <div>
-                    <dt>満腹度</dt>
-                    <dd>{d.floors.satiety}</dd>
                   </div>
                 </dl>
                 {/* これまでの記録（まだ挑んでいなければ、そう書く） */}
