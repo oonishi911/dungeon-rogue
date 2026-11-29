@@ -26,6 +26,7 @@ import { LOST, lost } from '../game/story';
 import { INTRO_FX, LOW_HP, QUALITY } from './explore3dConfig';
 import { feelSettings, subscribeFeel } from './feelSettings';
 import { shouldDraw } from './graphicsQuality';
+import { BossSmoke } from './BossSmoke';
 import { devBestHref } from './exploreDev';
 import { EndingPanel, LeaveDialog, RetireDialog } from './ExploreDialogs';
 import { playFeedback } from './exploreFeedback';
@@ -808,7 +809,8 @@ export function ExploreScreen({ start, run: runNumber, onFinish, onProgress, gua
               <div className={`explore__vignette${lowHpClass}${feel.shake ? '' : ' explore__vignette--still'}`} aria-hidden="true" />
               {hurtKey > 0 && <div key={hurtKey} className="explore__hurt" aria-hidden="true" />}
               {fadeKey > 0 && feel.stairsFx && <div key={`fade${fadeKey}`} className="explore__fade" aria-hidden="true" />}
-              {ended && feel.endFx && <div className={`explore__end explore__end--${state.outcome}`} aria-hidden="true" />}
+              {/* 踏破（ボスを倒した）：黒い煙が画面を覆う。力尽きた：暗く赤く沈む */}
+              {ended && feel.endFx && (state.outcome === 'cleared' ? <BossSmoke /> : <div className={`explore__end explore__end--${state.outcome}`} aria-hidden="true" />)}
             </>
           )}
           {/* その場で1ターン待つ。3D画面の右下に重ねる（スマホでは、下に出る記録の行より上） */}
@@ -933,7 +935,7 @@ export function ExploreScreen({ start, run: runNumber, onFinish, onProgress, gua
               }}
             />
           )}
-          {ended && !leaving && <EndingPanel text={lastLog} onFinish={onFinish && (() => onFinish(state))} onRestart={restart} />}
+          {ended && !leaving && <EndingPanel text={lastLog} onFinish={onFinish && (() => onFinish(state))} onRestart={restart} smoke={state.outcome === 'cleared' && feel.endFx && !no3d} />}
           {/* 記録：パソコンでは3D画面の左下に半透明で重ねる（スマホでは出さず、いちばん新しい1行を3D画面の上に重ねる） */}
           <section className="explore__log-panel" aria-labelledby="explore-log">
             <h2 id="explore-log" className="panel__title">

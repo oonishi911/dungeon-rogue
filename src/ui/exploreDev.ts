@@ -60,3 +60,9 @@ export function devBestHref(best: boolean, trait: TraitId): string {
   params.set('trait', trait);
   return `?${params.toString()}`;
 }
+
+/** ?cleared=1 なら、ボスを倒したあと（踏破）の状態で始める（踏破の演出・黒い煙の確認用） */
+export function devCleared(state: ExploreState): ExploreState {
+  if (!new URLSearchParams(location.search).has('cleared')) return state;
+  return { ...state, outcome: 'cleared', log: [...state.log, 'ボスを倒した。ダンジョンを踏破した！'] };
+}
