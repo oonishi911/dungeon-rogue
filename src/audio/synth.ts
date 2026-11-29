@@ -7,9 +7,12 @@ import { hiss, tone } from './synthParts';
 
 export { sceneLimiter } from './sceneSynth';
 
-export type SynthKind = 'freeze' | 'burn' | 'smash' | 'sear' | 'arcane' | 'steam' | 'swap' | 'kill' | 'stairs' | 'clear' | 'smoke' | 'defeat' | SceneKind;
+export type SynthKind = 'freeze' | 'burn' | 'smash' | 'sear' | 'arcane' | 'steam' | 'swap' | 'kill' | 'stairs' | 'clear' | 'smoke' | 'defeat' | 'rare' | 'epic' | SceneKind;
 
 /** 効果音を1つ鳴らす。when は鳴らし始める時刻（AudioContext の時間） */
+/** 珍しいものを手に入れたときの音の高さ（1 で元の高さ。2026-11-29 に、半音4つぶん低くした） */
+export const RARE_PITCH = 2 ** (-4 / 12);
+
 export function synthSfx(ctx: AudioContext, out: AudioNode, kind: SynthKind, when: number, pitch = 1) {
   switch (kind) {
     case 'freeze': // きらきらした氷の音：高い音が3つ、少しずつずれて鳴り、息のようなノイズが重なる
@@ -64,6 +67,21 @@ export function synthSfx(ctx: AudioContext, out: AudioNode, kind: SynthKind, whe
       [233.08, 329.63, 349.23].forEach((f, i) => tone(ctx, out, when + 0.12 + i * 0.05, { type: 'triangle', freq: f, endFreq: f * 0.93, len: 2.3, gain: 0.05, attack: 0.45 }));
       tone(ctx, out, when + 0.2, { freq: 1567.98, endFreq: 1480, len: 1.9, gain: 0.025, attack: 0.6 }); // 遠くで鳴る、冷たい高い音
       break;
+    case 'rare': { // 珍しいもの（残響）を手に入れた：鈴のような音が、上へ駆け上がる（2026-11-29。docs/rare-get.md）。RARE_PITCH で全体を少し低く
+      const p = RARE_PITCH;
+      [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => tone(ctx, out, when + i * 0.07, { freq: f * p, len: 0.7, gain: 0.12, attack: 0.005 }));
+      tone(ctx, out, when + 0.28, { type: 'triangle', freq: 2349.32 * p, len: 0.9, gain: 0.04, attack: 0.01 });
+      hiss(ctx, out, when + 0.1, { type: 'highpass', from: 5000, len: 0.7, gain: 0.04, attack: 0.15 });
+      break;
+    }
+    case 'epic': { // とても珍しいもの（刻印武器・二重耐性の指輪）を手に入れた：低い一打のあと、きらめく和音が駆け上がって、長く響く
+      const p = RARE_PITCH;
+      tone(ctx, out, when, { freq: 196 * p, endFreq: 98 * p, len: 0.5, gain: 0.3 });
+      [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => tone(ctx, out, when + 0.08 + i * 0.06, { freq: f * p, len: 1.4 - i * 0.08, gain: 0.11, attack: 0.005 }));
+      [1046.5, 1318.51, 1567.98, 2093].forEach((f) => tone(ctx, out, when + 0.5, { type: 'triangle', freq: f * p, len: 1.6, gain: 0.035, attack: 0.25 })); // 長く響く和音
+      hiss(ctx, out, when + 0.15, { type: 'highpass', from: 4500, to: 7000, len: 1.3, gain: 0.05, attack: 0.2 });
+      break;
+    }
     case 'defeat': // 力尽きた：重い一撃のあと、音が沈んでいく
       tone(ctx, out, when, { type: 'triangle', freq: 120, endFreq: 38, len: 0.5, gain: 0.5 });
       [440, 392, 349.23, 293.66].forEach((f, i) => tone(ctx, out, when + 0.15 + i * 0.28, { type: 'triangle', freq: f, endFreq: f * 0.97, len: 0.7, gain: 0.12, attack: 0.03 }));
