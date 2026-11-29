@@ -418,11 +418,11 @@ button {
   border-radius: inherit;
 }
 
-/* 煙が出ているときの結果の枠：背景は煙にまかせ、煙が立ちこめてから（2.6秒あと）浮かび上がる */
+/* 煙が出ているときの結果の枠：背景は煙にまかせ、煙が立ちこめてから（1.3秒あと）浮かび上がる */
 .explore__ending.explore__ending--smoke {
   z-index: 6;
   background: transparent;
-  animation: ending-rise 0.9s ease-out 2.6s both;
+  animation: ending-rise 0.6s ease-out 1.3s both;
 }
 
 @keyframes ending-rise {

@@ -107,7 +107,7 @@ export function playFeedback(prev: ExploreState, next: ExploreState, view3d: Dun
   }
   // 階段を降りた（別の階へ移った）ときは、階段の音。踏破・力尽きたときは、その音（設定で切れる）
   if (next.outcome === 'ongoing' && next.map !== prev.map && next.floor > prev.floor && feelSettings().stairsFx) playSynth('stairs');
-  if (prev.outcome === 'ongoing' && next.outcome !== 'ongoing' && feelSettings().endFx) playSynth(next.outcome === 'cleared' ? 'clear' : 'defeat', 1, 0.25);
+  if (prev.outcome === 'ongoing' && next.outcome !== 'ongoing' && feelSettings().endFx) playSynth(next.outcome === 'cleared' ? 'smoke' : 'defeat', 1, 0.25); // ボスを倒した：黒い煙の音（docs/boss-smoke.md）
   // 同じ階で1歩進んだら足音を鳴らす（階を移ったとき・その場で戦ったときは鳴らさない）
   if (next.map === prev.map && !samePos(prev.player, next.player)) playFootstep(next.trait);
   // 主人公のいるマスの宝箱から金貨か道具を取ったら、宝箱の音を鳴らす（持ち物がいっぱいで何も取れなかったときは鳴らさない。

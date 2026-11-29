@@ -1,13 +1,13 @@
 // ボスを倒したときの黒い煙（2026-11-29。docs/boss-smoke.md）。煙の粒の動きを決める、描かない純粋な関数だけ。描くのは BossSmoke.tsx。
-// 倒したボスのいる画面の真ん中から黒い煙が噴き出し、画面のふちからも湧いて、約2.5秒で画面を覆う。覆ったあとも、ゆっくり渦を巻き続ける。
+// 倒したボスのいる画面の真ん中から黒い煙が噴き出し、画面のふちからも湧いて、約1.6秒で画面を覆う（2026-11-29 に、速くした）。覆ったあとも、ゆっくり渦を巻き続ける。
 
 export const SMOKE = {
   puffs: 110, // 煙の粒の数
   centerShare: 0.55, // 真ん中から噴き出す粒の割合（残りは画面のふちから湧く）
-  spawnSec: 2.2, // 粒が出てくるまでの、いちばん長い遅れ
-  growSec: 3.4, // 粒が広がりきるまでの時間
-  coverStart: 1.0, // 画面全体が暗くなり始める時間
-  coverSec: 3.6, // 画面全体が暗くなりきるまでの時間
+  spawnSec: 1.0, // 粒が出てくるまでの、いちばん長い遅れ
+  growSec: 1.7, // 粒が広がりきるまでの時間
+  coverStart: 0.3, // 画面全体が暗くなり始める時間
+  coverSec: 1.6, // 画面全体が暗くなりきるまでの時間
   coverAlpha: 0.8, // 覆いきったときの、すきまの暗さ（粒の濃淡が見えるよう、真っ黒にはしない）
 } as const;
 
@@ -54,9 +54,9 @@ export function makePuffs(seed = 1, count: number = SMOKE.puffs): Puff[] {
     }
     // 真ん中の粒は外へ、ふちの粒は内へ流れる
     const angle = Math.atan2(y - 0.5, x - 0.5) + (r() - 0.5) * 0.9;
-    const speed = (fromCenter ? 0.18 : -0.1) * (0.6 + r() * 0.8);
+    const speed = (fromCenter ? 0.32 : -0.18) * (0.6 + r() * 0.8);
     return {
-      delay: fromCenter ? r() * SMOKE.spawnSec * 0.6 : 0.5 + r() * (SMOKE.spawnSec - 0.5),
+      delay: fromCenter ? r() * SMOKE.spawnSec * 0.5 : 0.15 + r() * (SMOKE.spawnSec - 0.15),
       x,
       y,
       vx: Math.cos(angle) * speed,
@@ -87,7 +87,7 @@ export function puffAt(p: Puff, t: number, aspect: number): { x: number; y: numb
   const long = Math.max(aspect, 1);
   const x = p.x + (p.vx * Math.min(age, SMOKE.growSec) + Math.cos(a) * drift) * (long / aspect);
   const y = p.y + (p.vy * Math.min(age, SMOKE.growSec) + Math.sin(a) * drift) * long;
-  return { x, y, r: p.r0 + (p.r1 - p.r0) * grow, alpha: p.alpha * easeOut(age / 0.6), shade: p.shade };
+  return { x, y, r: p.r0 + (p.r1 - p.r0) * grow, alpha: p.alpha * easeOut(age / 0.3), shade: p.shade };
 }
 
 /** t 秒のときの、画面全体を覆う暗さ（粒のすきまを埋める） */
