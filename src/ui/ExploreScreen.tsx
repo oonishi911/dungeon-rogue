@@ -857,7 +857,7 @@ export function ExploreScreen({ start, run: runNumber, onFinish, onProgress, gua
               <div className={`explore__vignette${lowHpClass}${feel.shake ? '' : ' explore__vignette--still'}`} aria-hidden="true" />
               {hurtKey > 0 && <div key={hurtKey} className="explore__hurt" aria-hidden="true" />}
               {rare && <RareGet key={rare.key} finds={rare.finds} />}
-              {entering && <EntrySmoke name={dungeonOfState(state).name} floor={floorName} onStart={() => playSynth('enter', 1, 0.05)} onDone={() => setEntering(false)} />}
+              {entering && <EntrySmoke onStart={() => playSynth('enter', 1, 0.05)} onDone={() => setEntering(false)} />}
               {fadeKey > 0 && feel.stairsFx && <div key={`fade${fadeKey}`} className="explore__fade" aria-hidden="true" />}
               {/* 踏破（ボスを倒した）：黒い煙が画面を覆う。力尽きた：暗く赤く沈む */}
               {ended &&

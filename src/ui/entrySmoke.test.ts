@@ -1,6 +1,6 @@
 // ダンジョンに入るときの黒い煙（entrySmoke.ts）
 import { describe, expect, it } from 'vitest';
-import { ENTRY, entryCoverAt, entryPuffAt, entryTitleAt, makeEntryPuffs } from './entrySmoke';
+import { ENTRY, entryCoverAt, entryPuffAt, makeEntryPuffs } from './entrySmoke';
 
 describe('ダンジョンに入るときの煙', () => {
   it('同じ種なら同じ粒。画面いっぱいに敷きつめる', () => {
@@ -15,7 +15,7 @@ describe('ダンジョンに入るときの煙', () => {
   it('始めは真っ暗で、晴れ始めたら暗さが消えていく', () => {
     expect(entryCoverAt(0)).toBe(1);
     expect(entryCoverAt(ENTRY.holdSec)).toBe(1);
-    expect(entryCoverAt(ENTRY.holdSec + ENTRY.coverFadeSec)).toBe(0);
+    expect(entryCoverAt(ENTRY.holdSec + ENTRY.coverFadeSec)).toBeCloseTo(0, 6);
   });
 
   it('真ん中の粒から先に晴れ、外へ流れて消える', () => {
@@ -32,11 +32,5 @@ describe('ダンジョンに入るときの煙', () => {
   it('演出の終わりまでに、すべての粒が晴れる', () => {
     const end = ENTRY.totalMs / 1000;
     for (const p of makeEntryPuffs(9)) expect(entryPuffAt(p, end, 1.5)).toBeNull();
-  });
-
-  it('名前は、すぐに浮かび、晴れていくあいだに消える', () => {
-    expect(entryTitleAt(0)).toBe(0);
-    expect(entryTitleAt(0.5)).toBe(1);
-    expect(entryTitleAt(ENTRY.titleOut[1])).toBe(0);
   });
 });

@@ -1,16 +1,14 @@
 // ダンジョンに入るときの黒い煙（2026-11-29。docs/entry-smoke.md）。ボスを倒したときの煙（bossSmoke.ts）の逆：
-// 画面は黒い煙に覆われて始まり、ダンジョンの名前が浮かび、真ん中から煙が裂けるように外へ流れて晴れ、ダンジョンが見えてくる。
+// 画面は黒い煙に覆われて始まり、真ん中から煙が裂けるように外へ流れて晴れ、ダンジョンが見えてくる（2026-11-30：ダンジョンの名前は出さないことにした）。
 // 煙の粒の動きを決める、描かない純粋な関数だけ。描くのは EntrySmoke.tsx。
 
 export const ENTRY = {
   puffs: 70, // 煙の粒の数
-  holdSec: 0.6, // 覆ったまま、名前を見せる時間
+  holdSec: 0.25, // 覆ったまま、晴れ始めるまでの時間
   clearSec: 1.6, // 粒が流れ去るまでの時間（粒ごと）
   spreadSec: 0.7, // 真ん中の粒から、ふちの粒まで、晴れ始めがずれる時間
   coverFadeSec: 0.9, // すきまを埋める暗さが消えるまでの時間
   totalMs: 3000, // 演出の全体（これを過ぎたら外す）
-  titleIn: 0.15, // 名前が浮かぶまで
-  titleOut: [1.0, 1.7] as const, // 名前が消え始める時間と、消えきる時間
 } as const;
 
 export interface EntryPuff {
@@ -78,11 +76,4 @@ export function entryPuffAt(p: EntryPuff, t: number, aspect: number): { x: numbe
 /** t 秒のときの、すきまを埋める暗さ（始めは真っ暗、晴れ始めたら消えていく） */
 export function entryCoverAt(t: number): number {
   return 1 - clamp01((t - ENTRY.holdSec) / ENTRY.coverFadeSec);
-}
-
-/** t 秒のときの、名前の濃さ */
-export function entryTitleAt(t: number): number {
-  const [outStart, outEnd] = ENTRY.titleOut;
-  if (t < ENTRY.titleIn) return clamp01(t / ENTRY.titleIn);
-  return 1 - clamp01((t - outStart) / (outEnd - outStart));
 }
