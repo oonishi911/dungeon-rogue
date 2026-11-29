@@ -28,8 +28,10 @@ import { feelSettings, subscribeFeel } from './feelSettings';
 import { shouldDraw } from './graphicsQuality';
 import { BossSmoke } from './BossSmoke';
 import { RareGet } from './RareGet';
+import { EntrySmoke } from './EntrySmoke';
+import { ENTRY } from './entrySmoke';
 import { RARE_FX_MS, rareFinds, topTier, type RareFind } from './rareFind';
-import { devBestHref, devRareDemo } from './exploreDev';
+import { devBestHref, devRareDemo, devRareFinds } from './exploreDev';
 import { EndingPanel, LeaveDialog, RetireDialog } from './ExploreDialogs';
 import { playFeedback } from './exploreFeedback';
 import { keyCommand, keyLabel } from './keyBindings';
@@ -498,8 +500,19 @@ export function ExploreScreen({ start, run: runNumber, onFinish, onProgress, gua
     return () => setBossMusic(false);
   }, [onBossFloor, feel.bossMusic]);
 
+  // ダンジョンに入ったとき（最初の階の、まだ1歩も動いていないとき）：黒い煙が晴れていき、扉の閉まる音（設定で切れる。docs/entry-smoke.md）。
+  // 続きから再開したときは出さない
+  const [entering, setEntering] = useState(() => feelSettings().entryFx && state.floor === 0 && state.turn === 0 && state.outcome === 'ongoing');
+  useEffect(() => {
+    if (!entering) return;
+    // 念のため：煙が晴れきった合図が来なくても、しばらくしたら外す
+    const t = window.setTimeout(() => setEntering(false), ENTRY.totalMs + 3000);
+    return () => window.clearTimeout(t);
+  }, [entering]);
+
   // 珍しいもの（刻印武器・二重耐性の指輪・残響）を手に入れたら、特別な演出と音（設定で切れる。docs/rare-get.md）
-  const [rare, setRare] = useState<{ key: number; finds: RareFind[] } | null>(null);
+  // 開発用：?cleared=1&rare=epic なら、踏破したところに珍しいものの演出が出ている状態で始める（煙が、演出のあとに出ることの確認用）
+  const [rare, setRare] = useState<{ key: number; finds: RareFind[] } | null>(() => (devRareDemo() && new URLSearchParams(location.search).has('cleared') ? { key: 1, finds: devRareFinds(devRareDemo()!) } : null));
   const lastFound = useRef(state.found);
   useEffect(() => {
     const finds = rareFinds(lastFound.current, state.found);
@@ -512,16 +525,19 @@ export function ExploreScreen({ start, run: runNumber, onFinish, onProgress, gua
   useEffect(() => {
     const demo = devRareDemo();
     if (!demo) return;
-    const finds: RareFind[] =
-      demo === 'epic'
-        ? [{ kind: 'gear', name: '刻まれた長剣（刻印スロット3つ）', tier: 'epic' }]
-        : [{ kind: 'echo', name: '炎の残響', tier: 'rare' }];
+    if (new URLSearchParams(location.search).has('cleared')) {
+      playSynth(demo, 1, 0.12);
+      return;
+    }
     const t = window.setTimeout(() => {
       playSynth(demo, 1, 0.12);
-      setRare({ key: 1, finds });
+      setRare({ key: 1, finds: devRareFinds(demo) });
     }, 2500);
     return () => window.clearTimeout(t);
   }, []);
+  // この描き直しで、珍しいものの演出がこれから始まるか（演出の状態はこのあとの useEffect で入るので、ここで先に見ておく）
+  const rarePending = feel.rareFx && rareFinds(lastFound.current, state.found).length > 0;
+  const rareShowing = rare !== null || rarePending;
   useEffect(() => {
     if (!rare) return;
     const t = window.setTimeout(() => setRare(null), RARE_FX_MS);
@@ -841,9 +857,17 @@ export function ExploreScreen({ start, run: runNumber, onFinish, onProgress, gua
               <div className={`explore__vignette${lowHpClass}${feel.shake ? '' : ' explore__vignette--still'}`} aria-hidden="true" />
               {hurtKey > 0 && <div key={hurtKey} className="explore__hurt" aria-hidden="true" />}
               {rare && <RareGet key={rare.key} finds={rare.finds} />}
+              {entering && <EntrySmoke name={dungeonOfState(state).name} floor={floorName} onStart={() => playSynth('enter', 1, 0.05)} onDone={() => setEntering(false)} />}
               {fadeKey > 0 && feel.stairsFx && <div key={`fade${fadeKey}`} className="explore__fade" aria-hidden="true" />}
               {/* 踏破（ボスを倒した）：黒い煙が画面を覆う。力尽きた：暗く赤く沈む */}
-              {ended && feel.endFx && (state.outcome === 'cleared' ? <BossSmoke /> : <div className={`explore__end explore__end--${state.outcome}`} aria-hidden="true" />)}
+              {ended &&
+                feel.endFx &&
+                (state.outcome === 'cleared' ? (
+                  // ボスが落とした珍しいものの演出が出ているあいだは待ち、終わってから煙と音を出す
+                  !rareShowing && <BossSmoke onStart={() => playSynth('smoke', 1, 0.05)} />
+                ) : (
+                  <div className={`explore__end explore__end--${state.outcome}`} aria-hidden="true" />
+                ))}
             </>
           )}
           {/* その場で1ターン待つ。3D画面の右下に重ねる（スマホでは、下に出る記録の行より上） */}
@@ -968,7 +992,7 @@ export function ExploreScreen({ start, run: runNumber, onFinish, onProgress, gua
               }}
             />
           )}
-          {ended && !leaving && <EndingPanel text={lastLog} onFinish={onFinish && (() => onFinish(state))} onRestart={restart} smoke={state.outcome === 'cleared' && feel.endFx && !no3d} />}
+          {ended && !leaving && !(state.outcome === 'cleared' && rareShowing) && <EndingPanel text={lastLog} onFinish={onFinish && (() => onFinish(state))} onRestart={restart} smoke={state.outcome === 'cleared' && feel.endFx && !no3d} />}
           {/* 記録：パソコンでは3D画面の左下に半透明で重ねる（スマホでは出さず、いちばん新しい1行を3D画面の上に重ねる） */}
           <section className="explore__log-panel" aria-labelledby="explore-log">
             <h2 id="explore-log" className="panel__title">

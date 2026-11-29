@@ -4,16 +4,23 @@
 import { useEffect, useRef } from 'react';
 import { coverAt, makePuffs, puffAt, SMOKE, smokeColors } from './bossSmoke';
 
-export function BossSmoke() {
+/** onStart：煙が出始めたとき（音を鳴らす合図） */
+export function BossSmoke({ onStart }: { onStart?: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const started = useRef(false); // 音は一度だけ（開発時の二重の呼び出しでも）
 
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
+    if (!started.current) {
+      started.current = true;
+      onStart?.();
+    }
     const puffs = makePuffs(Math.floor(Math.random() * 1e9));
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const start = performance.now();
+    let elapsed = 0; // 煙の時計（秒）。重いコマで止まったときに、演出を飛ばさないよう、1コマで進むのは長くても50msまで
+    let prev = performance.now();
     let frame = 0;
 
     const draw = (now: number) => {
@@ -24,7 +31,9 @@ export function BossSmoke() {
         canvas.width = w;
         canvas.height = h;
       }
-      const t = still ? SMOKE.growSec + 1 : (now - start) / 1000;
+      elapsed += Math.min(Math.max(now - prev, 0), 50) / 1000;
+      prev = now;
+      const t = still ? SMOKE.growSec + 1 : elapsed;
       const long = Math.max(w, h);
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = `rgba(6, 4, 9, ${coverAt(t)})`;
