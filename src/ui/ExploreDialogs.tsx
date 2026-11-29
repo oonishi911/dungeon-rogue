@@ -35,9 +35,9 @@ export function RetireDialog({ onCancel, onRetire }: { onCancel: () => void; onR
 }
 
 /** 探索が終わったとき。結果の画面へ進む（開発用では、同じ条件でやり直す） */
-export function EndingPanel({ text, onFinish, onRestart }: { text: string | undefined; onFinish?: () => void; onRestart: () => void }) {
+export function EndingPanel({ text, onFinish, onRestart, smoke = false }: { text: string | undefined; onFinish?: () => void; onRestart: () => void; smoke?: boolean }) {
   return (
-    <div className="explore__ending">
+    <div className={`explore__ending${smoke ? ' explore__ending--smoke' : ''}`}>
       <p>{text}</p>
       {onFinish ? (
         <button type="button" className="primary" onClick={onFinish}>

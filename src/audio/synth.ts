@@ -7,7 +7,7 @@ import { hiss, tone } from './synthParts';
 
 export { sceneLimiter } from './sceneSynth';
 
-export type SynthKind = 'freeze' | 'burn' | 'smash' | 'sear' | 'arcane' | 'steam' | 'swap' | 'kill' | 'stairs' | 'clear' | 'defeat' | SceneKind;
+export type SynthKind = 'freeze' | 'burn' | 'smash' | 'sear' | 'arcane' | 'steam' | 'swap' | 'kill' | 'stairs' | 'clear' | 'smoke' | 'defeat' | SceneKind;
 
 /** 効果音を1つ鳴らす。when は鳴らし始める時刻（AudioContext の時間） */
 export function synthSfx(ctx: AudioContext, out: AudioNode, kind: SynthKind, when: number, pitch = 1) {
@@ -54,6 +54,15 @@ export function synthSfx(ctx: AudioContext, out: AudioNode, kind: SynthKind, whe
     case 'clear': // 踏破：上がっていく和音（ド・ミ・ソ・高いド）に、きらめき
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(ctx, out, when + i * 0.11, { freq: f, len: 0.9 - i * 0.05, gain: 0.16, attack: 0.02 }));
       hiss(ctx, out, when + 0.4, { type: 'highpass', from: 6000, len: 0.6, gain: 0.08, attack: 0.1 });
+      break;
+    case 'smoke': // ボスを倒した：黒い煙が噴き出す（2026-11-29。docs/boss-smoke.md）。地鳴り・煙の噴き出す音・ささやき・ゆがんだ不協和音
+      tone(ctx, out, when, { freq: 62, endFreq: 34, len: 2.4, gain: 0.42, attack: 0.12 }); // 地鳴り（低く沈む）
+      tone(ctx, out, when, { type: 'triangle', freq: 65, endFreq: 36, len: 2.2, gain: 0.18, attack: 0.15 }); // わずかにずらして、うなりを出す
+      hiss(ctx, out, when, { type: 'bandpass', from: 260, to: 1100, q: 0.8, len: 1.5, gain: 0.38, attack: 0.22, color: 'brown' }); // 煙が噴き出す
+      hiss(ctx, out, when + 0.25, { type: 'bandpass', from: 2600, to: 1100, q: 7, len: 1.5, gain: 0.12, attack: 0.5 }); // ささやくような息
+      // 三全音（悪魔の音程）を含む、ゆっくり立ち上がって沈んでいく和音
+      [233.08, 329.63, 349.23].forEach((f, i) => tone(ctx, out, when + 0.12 + i * 0.05, { type: 'triangle', freq: f, endFreq: f * 0.93, len: 2.3, gain: 0.05, attack: 0.45 }));
+      tone(ctx, out, when + 0.2, { freq: 1567.98, endFreq: 1480, len: 1.9, gain: 0.025, attack: 0.6 }); // 遠くで鳴る、冷たい高い音
       break;
     case 'defeat': // 力尽きた：重い一撃のあと、音が沈んでいく
       tone(ctx, out, when, { type: 'triangle', freq: 120, endFreq: 38, len: 0.5, gain: 0.5 });
