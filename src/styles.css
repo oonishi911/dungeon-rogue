@@ -4735,41 +4735,58 @@ button {
   }
 }
 
-/* 見えている敵の簡易表示：3D画面の左上に、小さく縦に並べる */
+/* 見えている敵の簡易表示：3D画面の左上に、小さく縦に並べる。
+   2026-11-29：敵が多いと画面をふさぐので、大事な順に2体まで・1行ずつ（HPは行の下の細い線と数字）。残りは「ほか○体」 */
 .explore__foes {
   position: absolute;
   top: 0.5rem;
   left: 0.5rem;
   z-index: 4;
   display: grid;
-  gap: 0.25rem;
+  gap: 0.2rem;
+  justify-items: start;
   margin: 0;
   padding: 0;
   list-style: none;
-  width: min(46%, 15rem);
+  width: min(42%, 13rem);
+}
+
+.explore__foes > li {
+  width: 100%;
 }
 
 .explore__foe {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  grid-template-rows: auto auto;
+  position: relative;
+  display: flex;
   align-items: center;
-  column-gap: 0.3rem;
-  row-gap: 0.15rem;
+  gap: 0.3rem;
   width: 100%;
-  padding: 0.2rem 0.45rem 0.3rem;
-  border: 1px solid rgb(236 229 211 / 0.18);
+  padding: 0.15rem 0.4rem 0.22rem;
+  border: 1px solid rgb(236 229 211 / 0.16);
   border-radius: 6px;
-  background: rgb(11 20 19 / 0.72);
+  background: rgb(11 20 19 / 0.62);
   color: var(--bone);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   line-height: 1.2;
   text-align: left;
   cursor: pointer;
+  overflow: hidden;
+}
+
+/* HP：行の下のふちに沿った細い線 */
+.explore__foe::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: var(--hp, 100%);
+  background: #ff6a55;
+  opacity: 0.9;
 }
 
 .explore__foe--chase {
-  border-color: rgb(255 120 100 / 0.55);
+  border-color: rgb(255 120 100 / 0.5);
 }
 
 .explore__foe--elite {
@@ -4781,7 +4798,8 @@ button {
 }
 
 .explore__foe-mark {
-  width: 0.9rem;
+  flex: none;
+  width: 0.7rem;
   text-align: center;
   font-weight: 800;
   color: var(--bone-dim);
@@ -4792,56 +4810,51 @@ button {
 }
 
 .explore__foe-name {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .explore__foe-states-mini {
+  flex: none;
   color: #9fd4ff;
   font-weight: 700;
-  letter-spacing: 0.05em;
-}
-
-.explore__foe-hp {
-  grid-column: 1 / 4;
-  height: 3px;
-  border-radius: 2px;
-  background: rgb(236 229 211 / 0.15);
-  overflow: hidden;
-}
-
-.explore__foe-hp > span {
-  display: block;
-  height: 100%;
-  background: #ff6a55;
-}
-
-/* 2026-11-28：HPの数字（ゲージの右）と、弱点のアイコン（名前の右） */
-.explore__foe-hp-num {
-  grid-column: 4;
-  justify-self: end;
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  font-size: 0.68rem;
-}
-
-.explore__foe-hp-num small {
-  font-weight: 400;
-  color: var(--bone-dim);
 }
 
 .explore__foe-weak {
-  grid-column: 4;
-  grid-row: 1;
+  flex: none;
   display: inline-flex;
-  gap: 2px;
-  justify-self: end;
+  gap: 1px;
 }
 
 .explore__foe-weak-icon {
-  width: 0.95rem;
-  height: 0.95rem;
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.explore__foe-hp-num {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 0.66rem;
+  color: var(--bone-dim);
+}
+
+/* 並べなかった敵の数 */
+.explore__foes-more {
+  width: auto !important;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: rgb(11 20 19 / 0.55);
+  color: var(--bone-dim);
+  font-size: 0.66rem;
+}
+
+.explore__foes-more-chase {
+  color: #ff8a7a;
+  font-weight: 700;
 }
 
 /* 呪文の構え：3D画面の下に、呪文の名前と、やめる・唱えるのボタン */
