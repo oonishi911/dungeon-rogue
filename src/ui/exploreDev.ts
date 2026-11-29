@@ -78,3 +78,20 @@ export function devRareDemo(): 'epic' | 'rare' | null {
 export function devRareFinds(demo: 'epic' | 'rare'): RareFind[] {
   return demo === 'epic' ? [{ kind: 'gear', name: '刻まれた長剣（刻印スロット3つ）', tier: 'epic' }] : [{ kind: 'echo', name: '炎の残響', tier: 'rare' }];
 }
+
+/** ?crowd=6 なら、主人公のまわりの床に、最初の敵を写して6体置いた状態で始める（敵がたくさんいるときの表示の確認用） */
+export function devCrowd(state: ExploreState): ExploreState {
+  const n = urlCount('crowd');
+  const first = state.enemies[0];
+  if (!n || !first) return state;
+  const spots: { x: number; y: number }[] = [];
+  for (let r = 1; r <= 4 && spots.length < n; r++)
+    for (let dy = -r; dy <= r && spots.length < n; dy++)
+      for (let dx = -r; dx <= r && spots.length < n; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const p = { x: state.player.x + dx, y: state.player.y + dy };
+        if (tileAt(state.map, p) === 'floor') spots.push(p);
+      }
+  const crowd = spots.map((pos, i) => ({ ...first, uid: 9000 + i, pos, mode: i % 2 ? ('chase' as const) : ('wander' as const), elite: i === 3 }));
+  return { ...state, enemies: [...crowd, ...state.enemies.slice(1)] };
+}
