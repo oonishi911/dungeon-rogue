@@ -1,24 +1,22 @@
 // ダンジョンに入るときの黒い煙（2026-11-29。docs/entry-smoke.md）。3D 画面の上に重ねる。動きは entrySmoke.ts。
-// 遊ぶのは止めない（指やキーは下へ通る）。「動きを減らす」設定のときは、名前だけを短く出す。
+// 遊ぶのは止めない（指やキーは下へ通る）。「動きを減らす」設定のときは、煙を出さない（音だけ）。
 
 import { useEffect, useRef } from 'react';
 import { smokeColors } from './bossSmoke';
-import { entryCoverAt, entryPuffAt, entryTitleAt, makeEntryPuffs } from './entrySmoke';
+import { entryCoverAt, entryPuffAt, makeEntryPuffs } from './entrySmoke';
 
 /**
  * onStart：煙が動き始めたとき（音を鳴らす合図）。onDone：晴れきったとき（外す合図）。
  * 3D 画面の準備（最初の数コマは重い）が済むまでは、真っ暗のまま待ち、コマが安定してから時計を進める
  */
-export function EntrySmoke({ name, floor, onStart, onDone }: { name: string; floor: string; onStart?: () => void; onDone: () => void }) {
+export function EntrySmoke({ onStart, onDone }: { onStart?: () => void; onDone: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const titleRef = useRef<HTMLDivElement>(null);
   const started = useRef(false); // 音は一度だけ（開発時の二重の呼び出しでも）
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const title = titleRef.current;
     const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx || !title) return;
+    if (!canvas || !ctx) return;
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     if (still) {
       canvas.style.display = 'none';
@@ -26,7 +24,7 @@ export function EntrySmoke({ name, floor, onStart, onDone }: { name: string; flo
         started.current = true;
         onStart?.();
       }
-      const t = window.setTimeout(onDone, 1600);
+      const t = window.setTimeout(onDone, 0);
       return () => window.clearTimeout(t);
     }
     const puffs = makeEntryPuffs(Math.floor(Math.random() * 1e9));
@@ -83,8 +81,7 @@ export function EntrySmoke({ name, floor, onStart, onDone }: { name: string; flo
         ctx.arc(x, y, r, 0, Math.PI * 2);
         ctx.fill();
       }
-      title.style.opacity = String(entryTitleAt(t));
-      if (start === null || alive || entryCoverAt(t) > 0 || entryTitleAt(t) > 0) frame = requestAnimationFrame(draw);
+      if (start === null || alive || entryCoverAt(t) > 0) frame = requestAnimationFrame(draw);
       else onDone();
     };
     const waitFrom = performance.now();
@@ -96,10 +93,6 @@ export function EntrySmoke({ name, floor, onStart, onDone }: { name: string; flo
   return (
     <div className="entry-smoke" aria-hidden="true">
       <canvas ref={canvasRef} className="entry-smoke__canvas" />
-      <div ref={titleRef} className="entry-smoke__title">
-        <span className="entry-smoke__name">{name}</span>
-        <span className="entry-smoke__floor">{floor}</span>
-      </div>
     </div>
   );
 }
