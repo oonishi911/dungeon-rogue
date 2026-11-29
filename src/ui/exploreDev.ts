@@ -1,5 +1,6 @@
 // 開発用の探索画面（?view=explore）の、URL で指定する条件と、持たせる装備。
 
+import type { RareFind } from './rareFind';
 import { DEFAULT_DUNGEON_ID, hasDungeon } from '../game/dungeons';
 import { TRAIT_IDS } from '../game/data';
 import type { ExploreState } from '../game/exploreTypes';
@@ -71,4 +72,9 @@ export function devCleared(state: ExploreState): ExploreState {
 export function devRareDemo(): 'epic' | 'rare' | null {
   const v = new URLSearchParams(location.search).get('rare');
   return v === 'epic' || v === 'rare' ? v : null;
+}
+
+/** 開発用の、珍しいものの見本 */
+export function devRareFinds(demo: 'epic' | 'rare'): RareFind[] {
+  return demo === 'epic' ? [{ kind: 'gear', name: '刻まれた長剣（刻印スロット3つ）', tier: 'epic' }] : [{ kind: 'echo', name: '炎の残響', tier: 'rare' }];
 }

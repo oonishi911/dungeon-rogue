@@ -7,7 +7,7 @@ import { hiss, tone } from './synthParts';
 
 export { sceneLimiter } from './sceneSynth';
 
-export type SynthKind = 'freeze' | 'burn' | 'smash' | 'sear' | 'arcane' | 'steam' | 'swap' | 'kill' | 'stairs' | 'clear' | 'smoke' | 'defeat' | 'rare' | 'epic' | SceneKind;
+export type SynthKind = 'freeze' | 'burn' | 'smash' | 'sear' | 'arcane' | 'steam' | 'swap' | 'kill' | 'stairs' | 'clear' | 'smoke' | 'enter' | 'defeat' | 'rare' | 'epic' | SceneKind;
 
 /** 効果音を1つ鳴らす。when は鳴らし始める時刻（AudioContext の時間） */
 /** 珍しいものを手に入れたときの音の高さ（1 で元の高さ。2026-11-29 に、半音4つぶん低くした） */
@@ -82,6 +82,16 @@ export function synthSfx(ctx: AudioContext, out: AudioNode, kind: SynthKind, whe
       hiss(ctx, out, when + 0.15, { type: 'highpass', from: 4500, to: 7000, len: 1.3, gain: 0.05, attack: 0.2 });
       break;
     }
+    case 'enter': // ダンジョンに入る（2026-11-29。docs/entry-smoke.md）：石の扉が重くきしみ、背後で閉じる一打。煙が晴れる風と、低くうなる不協和音
+      hiss(ctx, out, when, { type: 'lowpass', from: 180, to: 420, len: 1.1, gain: 0.32, attack: 0.25, color: 'brown' }); // 石の扉がこすれる
+      tone(ctx, out, when, { type: 'sawtooth', freq: 47, endFreq: 52, len: 1.1, gain: 0.07, attack: 0.3 }); // きしむ、低いうなり
+      tone(ctx, out, when + 1.05, { freq: 88, endFreq: 30, len: 1.4, gain: 0.55 }); // 背後で扉が閉まる、重い一打
+      hiss(ctx, out, when + 1.05, { type: 'lowpass', from: 600, to: 90, len: 0.7, gain: 0.3, color: 'brown' });
+      hiss(ctx, out, when + 0.9, { type: 'bandpass', from: 350, to: 1600, q: 0.9, len: 1.6, gain: 0.16, attack: 0.5, color: 'pink' }); // 煙が晴れていく風
+      // 低くうなる不協和音（三全音を含む）が、じわりと立ち上がって消える
+      [73.42, 103.83, 155.56].forEach((f, i) => tone(ctx, out, when + 0.5 + i * 0.08, { type: 'triangle', freq: f, endFreq: f * 0.97, len: 2.2, gain: 0.07, attack: 0.7 }));
+      tone(ctx, out, when + 0.7, { freq: 1244.51, endFreq: 1174.66, len: 1.8, gain: 0.018, attack: 0.6 }); // 遠くの、冷たい高い音
+      break;
     case 'defeat': // 力尽きた：重い一撃のあと、音が沈んでいく
       tone(ctx, out, when, { type: 'triangle', freq: 120, endFreq: 38, len: 0.5, gain: 0.5 });
       [440, 392, 349.23, 293.66].forEach((f, i) => tone(ctx, out, when + 0.15 + i * 0.28, { type: 'triangle', freq: f, endFreq: f * 0.97, len: 0.7, gain: 0.12, attack: 0.03 }));
