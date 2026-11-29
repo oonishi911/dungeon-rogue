@@ -9,7 +9,7 @@
 //   ExploreSide.tsx 右側（下）の欄 / ExploreDialogs.tsx 重ねて出す確かめる画面 / ExploreParts.tsx ゲージと記録 / backGuard.ts 戻るの見張り
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
-import { preloadSounds, setAmbient, setBossMusic } from '../audio/sound';
+import { playSynth, preloadSounds, setAmbient, setBossMusic } from '../audio/sound';
 import { SPELLS } from '../game/data';
 import { dungeonOfState, isBossFloor, step, upStairs, viewRadius } from '../game/explore';
 import { DIR_DELTA, type Dir, type ExploreAction, type ExploreState } from '../game/exploreTypes';
@@ -27,7 +27,9 @@ import { INTRO_FX, LOW_HP, QUALITY } from './explore3dConfig';
 import { feelSettings, subscribeFeel } from './feelSettings';
 import { shouldDraw } from './graphicsQuality';
 import { BossSmoke } from './BossSmoke';
-import { devBestHref } from './exploreDev';
+import { RareGet } from './RareGet';
+import { RARE_FX_MS, rareFinds, topTier, type RareFind } from './rareFind';
+import { devBestHref, devRareDemo } from './exploreDev';
 import { EndingPanel, LeaveDialog, RetireDialog } from './ExploreDialogs';
 import { playFeedback } from './exploreFeedback';
 import { keyCommand, keyLabel } from './keyBindings';
@@ -496,6 +498,36 @@ export function ExploreScreen({ start, run: runNumber, onFinish, onProgress, gua
     return () => setBossMusic(false);
   }, [onBossFloor, feel.bossMusic]);
 
+  // 珍しいもの（刻印武器・二重耐性の指輪・残響）を手に入れたら、特別な演出と音（設定で切れる。docs/rare-get.md）
+  const [rare, setRare] = useState<{ key: number; finds: RareFind[] } | null>(null);
+  const lastFound = useRef(state.found);
+  useEffect(() => {
+    const finds = rareFinds(lastFound.current, state.found);
+    lastFound.current = state.found;
+    if (finds.length === 0 || !feel.rareFx) return;
+    playSynth(topTier(finds) === 'epic' ? 'epic' : 'rare', 1, 0.12);
+    setRare((r) => ({ key: (r?.key ?? 0) + 1, finds }));
+  }, [state.found, feel.rareFx]);
+  // 開発用：?rare=epic・?rare=rare で、演出だけを見せる
+  useEffect(() => {
+    const demo = devRareDemo();
+    if (!demo) return;
+    const finds: RareFind[] =
+      demo === 'epic'
+        ? [{ kind: 'gear', name: '刻まれた長剣（刻印スロット3つ）', tier: 'epic' }]
+        : [{ kind: 'echo', name: '炎の残響', tier: 'rare' }];
+    const t = window.setTimeout(() => {
+      playSynth(demo, 1, 0.12);
+      setRare({ key: 1, finds });
+    }, 2500);
+    return () => window.clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    if (!rare) return;
+    const t = window.setTimeout(() => setRare(null), RARE_FX_MS);
+    return () => window.clearTimeout(t);
+  }, [rare]);
+
   // 階段を降りて別の階へ移ったとき、画面を一瞬暗くして、明るく戻す（階の入れ替わりが急に見えないように）
   const [fadeKey, setFadeKey] = useState(0);
   const lastFloor = useRef(state.floor);
@@ -808,6 +840,7 @@ export function ExploreScreen({ start, run: runNumber, onFinish, onProgress, gua
             <>
               <div className={`explore__vignette${lowHpClass}${feel.shake ? '' : ' explore__vignette--still'}`} aria-hidden="true" />
               {hurtKey > 0 && <div key={hurtKey} className="explore__hurt" aria-hidden="true" />}
+              {rare && <RareGet key={rare.key} finds={rare.finds} />}
               {fadeKey > 0 && feel.stairsFx && <div key={`fade${fadeKey}`} className="explore__fade" aria-hidden="true" />}
               {/* 踏破（ボスを倒した）：黒い煙が画面を覆う。力尽きた：暗く赤く沈む */}
               {ended && feel.endFx && (state.outcome === 'cleared' ? <BossSmoke /> : <div className={`explore__end explore__end--${state.outcome}`} aria-hidden="true" />)}

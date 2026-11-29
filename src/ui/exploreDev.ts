@@ -66,3 +66,9 @@ export function devCleared(state: ExploreState): ExploreState {
   if (!new URLSearchParams(location.search).has('cleared')) return state;
   return { ...state, outcome: 'cleared', log: [...state.log, 'ボスを倒した。ダンジョンを踏破した！'] };
 }
+
+/** ?rare=epic（とても珍しい）・?rare=rare（珍しい）なら、始めて少したったら、珍しいものを手に入れた演出を見せる（演出の確認用） */
+export function devRareDemo(): 'epic' | 'rare' | null {
+  const v = new URLSearchParams(location.search).get('rare');
+  return v === 'epic' || v === 'rare' ? v : null;
+}
