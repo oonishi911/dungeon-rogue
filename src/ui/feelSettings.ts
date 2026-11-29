@@ -20,6 +20,8 @@ export type FeelSettings = {
   weakMarks: boolean;
   /** ボス戦の音楽を流すか */
   bossMusic: boolean;
+  /** 情報屋（と店）の音楽を流すか */
+  informantMusic: boolean;
   /** 階段を降りるときの音と暗転を出すか */
   stairsFx: boolean;
   /** 踏破・力尽きたときの音と画面の演出を出すか */
@@ -34,7 +36,7 @@ export type FeelSettings = {
   keys: KeyBindings;
 };
 
-export const DEFAULT_FEEL_SETTINGS: FeelSettings = { shake: true, hitStop: true, weakMarks: true, bossMusic: true, stairsFx: true, endFx: true, rareFx: true, graphics: 'normal', textSize: 'normal', keys: DEFAULT_BINDINGS };
+export const DEFAULT_FEEL_SETTINGS: FeelSettings = { shake: true, hitStop: true, weakMarks: true, bossMusic: true, informantMusic: true, stairsFx: true, endFx: true, rareFx: true, graphics: 'normal', textSize: 'normal', keys: DEFAULT_BINDINGS };
 
 const KEY = 'dungeon-rogue:feel';
 
@@ -44,12 +46,13 @@ export function parseFeelSettings(raw: string | null): FeelSettings {
   try {
     const data: unknown = JSON.parse(raw);
     if (typeof data !== 'object' || data === null) return { ...DEFAULT_FEEL_SETTINGS };
-    const { shake, hitStop, weakMarks, bossMusic, stairsFx, endFx, rareFx, graphics, textSize, keys } = data as Record<string, unknown>;
+    const { shake, hitStop, weakMarks, bossMusic, informantMusic, stairsFx, endFx, rareFx, graphics, textSize, keys } = data as Record<string, unknown>;
     return {
       shake: typeof shake === 'boolean' ? shake : DEFAULT_FEEL_SETTINGS.shake,
       hitStop: typeof hitStop === 'boolean' ? hitStop : DEFAULT_FEEL_SETTINGS.hitStop,
       weakMarks: typeof weakMarks === 'boolean' ? weakMarks : DEFAULT_FEEL_SETTINGS.weakMarks,
       bossMusic: typeof bossMusic === 'boolean' ? bossMusic : DEFAULT_FEEL_SETTINGS.bossMusic,
+      informantMusic: typeof informantMusic === 'boolean' ? informantMusic : DEFAULT_FEEL_SETTINGS.informantMusic,
       stairsFx: typeof stairsFx === 'boolean' ? stairsFx : DEFAULT_FEEL_SETTINGS.stairsFx,
       endFx: typeof endFx === 'boolean' ? endFx : DEFAULT_FEEL_SETTINGS.endFx,
       rareFx: typeof rareFx === 'boolean' ? rareFx : DEFAULT_FEEL_SETTINGS.rareFx,

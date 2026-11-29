@@ -6,6 +6,7 @@ import type { Body, SpellId, TraitId, WeaponType } from '../game/types';
 import { loadSoundSettings, writeSoundSettings } from '../storage';
 import { gainOf, type SoundSettings } from './settings';
 import { startBossMusic } from './bossMusic';
+import { startInformantMusic } from './informantMusic';
 import { sceneLimiter, synthSfx, type SynthKind } from './synth';
 
 // 特性ごとの足音（一歩ごとにこの中から選ぶ。scripts/build-sounds.py の VARIATIONS と数を合わせる）。
@@ -106,8 +107,12 @@ let master: GainNode | null = null; // すべての音（オン・オフ）
 let effects: GainNode | null = null; // 効果音の音量
 let ambience: GainNode | null = null; // 環境音の音量
 let ambientTrait: TraitId | null = null; // 今流したい環境音の特性（音の準備の前でも覚えておく）
-let bossStop: (() => void) | null = null; // ボス戦の音楽を止める関数（流れているあいだだけ）
-let bossWanted = false; // ボス戦の音楽を流したいか（音の準備の前でも覚えておく）
+// 音楽（ボス戦・情報屋）。流したいものを覚えておき（音の準備の前でも）、流れているものと違えば入れ替える。両方なら、ボス戦が先
+type MusicKind = 'boss' | 'informant';
+let bossWanted = false; // ボス戦の音楽を流したいか
+let informantWanted = false; // 情報屋の音楽を流したいか
+let musicPlaying: { kind: MusicKind; stop: () => void } | null = null;
+const musicWanted = (): MusicKind | null => (bossWanted ? 'boss' : informantWanted ? 'informant' : null);
 let ambientPlaying: { trait: TraitId; source: AudioBufferSourceNode; fade: GainNode } | null = null;
 const files = new Map<string, Promise<ArrayBuffer | null>>(); // 読み込んだ音のファイル（音の準備の前から読み込める）
 const buffers = new Map<string, Promise<AudioBuffer | null>>(); // 鳴らせる形にした音
@@ -175,14 +180,20 @@ export function setBossMusic(on: boolean) {
   syncAmbient();
 }
 
+/** 情報屋の音楽を流す・止める（情報屋と店の画面にいるあいだ。docs/informant-music.md） */
+export function setInformantMusic(on: boolean) {
+  informantWanted = on;
+  syncAmbient();
+}
+
 function syncAmbient() {
   if (!context || !ambience) return;
-  if (bossWanted && !bossStop) bossStop = startBossMusic(context, ambience);
-  if (!bossWanted && bossStop) {
-    bossStop();
-    bossStop = null;
+  const music = musicWanted();
+  if (musicPlaying?.kind !== music) {
+    musicPlaying?.stop();
+    musicPlaying = music ? { kind: music, stop: (music === 'boss' ? startBossMusic : startInformantMusic)(context, ambience) } : null;
   }
-  const wanted = bossWanted ? null : ambientTrait; // ボス戦の音楽のあいだは、環境音を流さない
+  const wanted = music ? null : ambientTrait; // 音楽のあいだは、環境音を流さない
   if (ambientPlaying?.trait === wanted || (!ambientPlaying && !wanted)) return;
   // 前の環境音は、なめらかに小さくして止める
   if (ambientPlaying) {
@@ -201,7 +212,7 @@ function syncAmbient() {
   const out = ambience;
   void bufferOf(ctx, name).then((buffer) => {
     // 読み込んでいるあいだに、別のダンジョンへ移った・止めたときは流さない
-    if (!buffer || (bossWanted ? null : ambientTrait) !== trait || ambientPlaying) return;
+    if (!buffer || (musicWanted() ? null : ambientTrait) !== trait || ambientPlaying) return;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = true;

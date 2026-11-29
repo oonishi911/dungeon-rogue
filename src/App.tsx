@@ -4,7 +4,9 @@
 // 金貨・買った持ち物・道具の倉庫はセーブデータに残り、店で買うたびに保存する。
 // 始めるときに、テクスチャと音をすべて読み込む（読み込み画面。preload.ts）。
 
-import { useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { setInformantMusic } from './audio/sound';
+import { feelSettings, subscribeFeel } from './ui/feelSettings';
 import { depart } from './game/depart';
 import { dungeonOf } from './game/dungeons';
 import { startExplore, step, toResult, traitForSeed } from './game/explore';
@@ -72,6 +74,10 @@ export function App() {
   const [notice, setNotice] = useState(!first.save.noticeSeen);
   // 敵の図鑑：ダンジョンを選ぶ画面から開く
   const [bestiaryOpen, setBestiaryOpen] = useState(false);
+  // 情報屋の音楽：情報屋と店の画面にいるあいだ流す（設定で切れる。docs/informant-music.md）
+  const feel = useSyncExternalStore(subscribeFeel, feelSettings);
+  const preparing = loaded && !notice && (stage.kind === 'informant' || stage.kind === 'shop');
+  useEffect(() => setInformantMusic(preparing && feel.informantMusic), [preparing, feel.informantMusic]);
   if (!loaded) return <LoadingScreen onDone={() => setLoaded(true)} />;
   if (notice) {
     return (
