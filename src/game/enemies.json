@@ -212,7 +212,8 @@
       "body": "soft",
       "behaviors": [
         "charger",
-        "alarm"
+        "alarm",
+        "flying"
       ],
       "look": {
         "sprite": "fire_imp",
@@ -264,7 +265,8 @@
       "element": "light",
       "body": "spirit",
       "behaviors": [
-        "ranged"
+        "ranged",
+        "flying"
       ],
       "look": {
         "sprite": "poison_slime",
@@ -289,7 +291,8 @@
       "body": "soft",
       "behaviors": [
         "alarm",
-        "hunger"
+        "hunger",
+        "flying"
       ],
       "look": {
         "sprite": "venom_spider",
@@ -339,7 +342,8 @@
       "element": "dark",
       "body": "spirit",
       "behaviors": [
-        "ranged"
+        "ranged",
+        "flying"
       ],
       "look": {
         "sprite": "fire_imp",
@@ -539,7 +543,8 @@
       "element": "dark",
       "body": "spirit",
       "behaviors": [
-        "chill"
+        "chill",
+        "flying"
       ],
       "look": {
         "sprite": "fire_imp",
@@ -696,7 +701,8 @@
       "physical": 0.75,
       "magic": 1.5,
       "behaviors": [
-        "ambush"
+        "ambush",
+        "flying"
       ],
       "look": {
         "sprite": "fire_drake",

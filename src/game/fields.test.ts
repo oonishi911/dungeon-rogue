@@ -122,11 +122,38 @@ describe('燃える床', () => {
     expect(s.defeated).toBe(base.defeated + 1);
   });
 
+  it('画面に見えていない敵が燃える床でダメージを受けても、知らせは出さない（ダメージは受ける。倒したら知らせる）', () => {
+    // 壁の向こうの敵（主人公から見えない）
+    const rows = ['##########', '#....#...#', '#....#...#', '#....#...#', '##########'];
+    const hidden = { ...arena(rows, { x: 1, y: 2 }, [foe('goblin', { x: 7, y: 2 }, { hp: 99, stun: 9 })]), fields: [fire(7, 2)] };
+    const a = act(hidden, WAIT);
+    expect(a.enemies[0]!.hp).toBe(99 - FIELD_CONFIG.fireDamage);
+    expect(a.log.some((l) => l.includes('燃える床で'))).toBe(false);
+    const killed = act({ ...hidden, enemies: [{ ...hidden.enemies[0]!, hp: 1 }] }, WAIT);
+    expect(killed.log.some((l) => l.includes('を倒した'))).toBe(true);
+    // 見えている敵なら、知らせる
+    const seen = act({ ...arena(rows, { x: 1, y: 2 }, [foe('goblin', { x: 3, y: 2 }, { hp: 99, stun: 9 })]), fields: [fire(3, 2)] }, WAIT);
+    expect(seen.log.some((l) => l.includes('燃える床で'))).toBe(true);
+  });
+
   it('主人公も、乗っていればダメージを受ける', () => {
     const base = arena(ROOM, { x: 2, y: 2 }, []);
     const s = act({ ...base, fields: [fire(2, 2)] }, WAIT);
     expect(s.stats.hp).toBe(base.stats.hp - FIELD_CONFIG.fireDamage);
     expect(s.hits.find((h) => h.kind === 'taken')).toMatchObject({ amount: FIELD_CONFIG.fireDamage });
+  });
+});
+
+describe('空を飛ぶ敵（2026-11-30）', () => {
+  it('燃える床・毒の霧のダメージを受けず、霜の床でも足を取られない', () => {
+    const fly = (f: Field) => act({ ...arena(ROOM, { x: 4, y: 1 }, [foe('light_bird', { x: 8, y: 1 }, { hp: 40, stun: 9 })]), fields: [f] }, WAIT);
+    expect(fly(fire(8, 1)).enemies[0]!.hp).toBe(40);
+    expect(fly({ pos: { x: 8, y: 1 }, kind: 'poison', turns: 3, amount: 5 }).enemies[0]!.hp).toBe(40);
+    expect(immuneToField(enemyDef(foe('light_bird', { x: 0, y: 0 })), 'frost')).toBe(true);
+    expect(immuneToField(enemyDef(foe('light_bird', { x: 0, y: 0 })), 'stone')).toBe(false);
+    // 飛ばない敵は、毒の霧のダメージを受ける
+    const walker = act({ ...arena(ROOM, { x: 4, y: 1 }, [foe('goblin', { x: 8, y: 1 }, { hp: 40, stun: 9 })]), fields: [{ pos: { x: 8, y: 1 }, kind: 'poison', turns: 3, amount: 5 }] }, WAIT);
+    expect(walker.enemies[0]!.hp).toBe(35);
   });
 });
 

@@ -768,6 +768,11 @@ function castSpell(state: ExploreState, spell: SpellId, dir: Dir | null): Result
   return ok(s);
 }
 
+/** そのマスが、主人公から見えている（画面に映っている）か。画面の見え方（ExploreScreen の visibleTiles）と同じ */
+function inView(state: ExploreState, pos: Pos): boolean {
+  return visibleTiles(state.map, state.player, viewRadius(state)).has(pos.y * state.map.width + pos.x);
+}
+
 /** 敵に魔法などでダメージを与える。倒したら報酬（ボスなら踏破）、倒れなければこちらに気付く */
 function hurtEnemy(state: ExploreState, uid: number, dmg: number, slip: boolean | 'burn' | 'flame' | 'poison' = false, combo?: ComboKind, affinity?: 'weak' | 'resist'): ExploreState {
   const target = state.enemies.find((e) => e.uid === uid);
@@ -775,7 +780,9 @@ function hurtEnemy(state: ExploreState, uid: number, dmg: number, slip: boolean 
   const def = enemyDef(target);
   const hp = target.hp - dmg;
   const slipName = slip === 'burn' ? '燃える床' : slip === 'flame' ? '燃焼' : slip === 'poison' ? '毒の霧' : '出血';
-  const log = [...state.log, slip ? `${def.name}は${slipName}で${dmg}のダメージ` : combo ? `${COMBO_NAMES[combo]}！ ${def.name}に${dmg}のダメージ` : `${def.name}に${dmg}のダメージ`];
+  // 燃える床・燃焼・毒の霧・出血で、画面に見えていない敵がダメージを受けたときは、知らせを出さない（倒したときは出す。2026-11-30）
+  const quiet = Boolean(slip) && !inView(state, target.pos);
+  const log = quiet ? [...state.log] : [...state.log, slip ? `${def.name}は${slipName}で${dmg}のダメージ` : combo ? `${COMBO_NAMES[combo]}！ ${def.name}に${dmg}のダメージ` : `${def.name}に${dmg}のダメージ`];
   state = { ...state, hits: [...state.hits, { kind: 'dealt', at: target.pos, amount: dmg, ...(slip ? { slip: true } : {}), ...(combo ? { combo } : {}), ...(affinity ? { affinity } : {}), ...(hp <= 0 ? { killed: true } : {}) }], foes: combo ? [...state.foes, { kind: 'combo', at: target.pos, combo }] : state.foes };
   if (hp <= 0) {
     log.push(`${def.name}を倒した`);
@@ -1523,10 +1530,12 @@ function fieldsTurn(state: ExploreState): ExploreState {
     s = hurtEnemy(s, uid, FIELD_CONFIG.fireDamage, 'burn');
     if (s.outcome !== 'ongoing') return s;
   }
-  // 毒の霧：上にいる敵が、毎ターンダメージ（主人公は受けない。こちらに気付きもしない）
+  // 毒の霧：上にいる敵が、毎ターンダメージ（主人公は受けない。こちらに気付きもしない。空を飛ぶ敵は受けない）
   for (const { uid, pos } of state.enemies) {
     const mist = s.fields.find((f) => f.kind === 'poison' && samePos(f.pos, pos));
     if (!mist) continue;
+    const e = s.enemies.find((x) => x.uid === uid);
+    if (!e || immuneToField(enemyDef(e), 'poison')) continue; // 空を飛ぶ敵は、毒の霧を受けない
     s = hurtEnemy(s, uid, mist.amount ?? 1, 'poison');
     if (s.outcome !== 'ongoing') return s;
   }

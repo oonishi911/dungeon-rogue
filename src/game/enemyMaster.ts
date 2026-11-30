@@ -12,9 +12,10 @@ export const ELEMENTS = ['neutral', 'fire', 'ice', 'light', 'dark'] as const sat
 export const BODIES = ['normal', 'soft', 'hard', 'spirit'] as const satisfies readonly Body[];
 export const MASTER_TRAITS: readonly TraitId[] = ELEMENTS;
 /** 敵の行動の個性（types.ts の EnemyBehavior）の一覧と、管理画面に出す名前・説明 */
-export const BEHAVIORS = ['ranged', 'charger', 'shield', 'summoner', 'trail', 'ambush', 'alarm', 'poison', 'chill', 'hunger'] as const satisfies readonly EnemyBehavior[];
-export const BEHAVIOR_LABELS: Record<EnemyBehavior, string> = { ranged: '遠距離', charger: '突進', shield: '盾持ち', summoner: '召喚', trail: '炎の足跡', ambush: '待ち伏せ', alarm: '見張り', poison: '毒', chill: '鈍足', hunger: '空腹' };
+export const BEHAVIORS = ['ranged', 'charger', 'shield', 'summoner', 'trail', 'ambush', 'alarm', 'poison', 'chill', 'hunger', 'flying'] as const satisfies readonly EnemyBehavior[];
+export const BEHAVIOR_LABELS: Record<EnemyBehavior, string> = { ranged: '遠距離', charger: '突進', shield: '盾持ち', summoner: '召喚', trail: '炎の足跡', ambush: '待ち伏せ', alarm: '見張り', poison: '毒', chill: '鈍足', hunger: '空腹', flying: '空を飛ぶ' };
 export const BEHAVIOR_TEXTS: Record<EnemyBehavior, string> = {
+  flying: '空を飛んでいる。燃える床・毒の霧など、地面からのダメージを受けない（霜の床で足を取られることもない）',
   ranged: 'まっすぐ4マス以内で見通せれば、離れたところから撃ってくる（ダメージは通常の0.8倍）。隣に来られると、撃てる位置へ1歩下がる',
   charger: 'まっすぐ3マス以内にいると身構え、次のターンに一直線に走ってくる（当たれば通常の1.5倍。避けられて壁にぶつかると、1ターン動けなくなる）',
   shield: '向いている正面からの武器の攻撃を7割カットする（向きは最後に歩いた向き。背中・側面・呪文は通常どおり）',
