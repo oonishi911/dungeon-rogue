@@ -105,12 +105,17 @@ export const COMBAT_CONFIG = {
   playerHp: 600, // 装備だけで組み立てたときの体力（buildPlayer）。ダンジョンに入ったときの値は、ダンジョンの設定 growth.startHp・startMaxHp（管理画面）で決める
   playerAtk: 60,
   playerDef: 10,
-  minHit: 10, // 攻撃が守り以下でも、通常の攻撃で必ず与える（受ける）ダメージ（10倍にする前の「1」にあたる）
+  minHit: 10, // 守りでどれだけ減っても、通常の攻撃で必ず与える（受ける）ダメージ（10倍にする前の「1」にあたる）
+  // 2026-11-30：守りの効き方を、引き算から割合に変えた（docs/damage-formula.md）。守り D のときのダメージは 攻撃力 × defScale ÷ (defScale + D)。
+  // 守り100で半分になる。攻撃力が上がっても、同じ守りなら同じ割合で減る（引き算だと、強い武器ほど守りが効かなくなっていた）
+  defScale: 100,
+  unarmedRate: 0.5, // 素手のときのダメージの倍率（武器を持つほうが、必ず強くなるように）
+  maxRate: 4, // 通常攻撃のダメージの倍率（体質・属性・不意打ち・残響などを掛け合わせたもの）の上限。重なりすぎて跳ね上がらないように
 } as const;
 
-/** 武器と体質の相性。素手はどの体質にも1倍 */
+/** 武器と体質の相性。素手はどの体質にも COMBAT_CONFIG.unarmedRate 倍。いちばん効かない組み合わせでも0.5倍（2026-11-30：剣×霊体を0.25から上げた） */
 export const WEAPON_VS_BODY: Record<WeaponType, Record<Body, number>> = {
-  sword: { normal: 1, soft: 1.5, hard: 0.6, spirit: 0.25 },
+  sword: { normal: 1, soft: 1.5, hard: 0.6, spirit: 0.5 },
   hammer: { normal: 1, soft: 1, hard: 1.5, spirit: 0.6 },
   staff: { normal: 1, soft: 0.6, hard: 1, spirit: 1.5 },
 };

@@ -79,7 +79,7 @@ export function buildPlayer(loadout: readonly ItemId[], echoes?: readonly EchoId
  * 指輪が何個あっても、効く指輪の倍率はすべて掛け算
  */
 export function enemyHitDamage(player: PlayerStats, enemy: EnemyDef): number {
-  const base = Math.max(C.minHit, enemy.atk - player.def);
+  const base = Math.max(C.minHit, enemy.atk * defRate(player.def));
   return Math.max(1, Math.ceil(base * elementRate(player, enemy) - 1e-9));
 }
 
@@ -108,21 +108,38 @@ export function elementRate(player: PlayerStats, enemy: EnemyDef): number {
   return total * whole;
 }
 
-/** プレイヤーの攻撃1回で敵が受けるダメージ。武器と体質、付けた属性と敵の属性の相性、敵の物理の倍率（physical）で増減する */
+/** 守り def で、ダメージが何倍になるか（守り0で1倍、守り100で半分。docs/damage-formula.md） */
+export function defRate(def: number): number {
+  return C.defScale / (C.defScale + Math.max(0, def));
+}
+
+/** 通常攻撃の、倍率を掛ける前のダメージ（攻撃力を、敵の守りの割合で減らす。最低 minHit） */
+export function hitBase(player: PlayerStats, enemy: EnemyDef): number {
+  return Math.max(C.minHit, player.atk * defRate(enemy.def));
+}
+
+/** 通常攻撃の倍率：武器と体質・付けた属性と敵の属性・残響・敵の物理の倍率を掛け合わせたもの（上限なし。上限は掛けるときに） */
+export function hitRate(player: PlayerStats, enemy: EnemyDef): number {
+  return bodyMultiplier(player, enemy) * enchantMultiplier(player, enemy) * bodyDamageRate(player.echoes, enemy.body) * (enemy.physical ?? 1);
+}
+
+/** 倍率を、上限（maxRate）までにする */
+export const capRate = (rate: number): number => Math.min(C.maxRate, rate);
+
+/** プレイヤーの攻撃1回で敵が受けるダメージ。武器と体質、付けた属性と敵の属性の相性、敵の物理の倍率（physical）で増減する（倍率は合わせて maxRate 倍まで） */
 export function playerHitDamage(player: PlayerStats, enemy: EnemyDef): number {
-  const base = Math.max(C.minHit, player.atk - enemy.def);
-  return Math.max(1, Math.round(base * bodyMultiplier(player, enemy) * enchantMultiplier(player, enemy) * bodyDamageRate(player.echoes, enemy.body) * (enemy.physical ?? 1)));
+  return Math.max(1, Math.round(hitBase(player, enemy) * capRate(hitRate(player, enemy))));
 }
 
 /** 通常攻撃の相性：武器と体質・付けた属性と敵の属性・残響の相性の倍率が、1より大きければ弱点、小さければ効きにくい（演出に使う） */
 export function hitAffinity(player: PlayerStats, enemy: EnemyDef): 'weak' | 'resist' | null {
-  const rate = bodyMultiplier(player, enemy) * enchantMultiplier(player, enemy) * bodyDamageRate(player.echoes, enemy.body) * (enemy.physical ?? 1);
+  const rate = hitRate(player, enemy);
   return rate > 1.001 ? 'weak' : rate < 0.999 ? 'resist' : null;
 }
 
 export function bodyMultiplier(player: PlayerStats, enemy: EnemyDef): number {
   const effect = player.weapon ? ITEMS[player.weapon].effect : null;
-  return effect?.kind === 'weapon' ? WEAPON_VS_BODY[effect.weapon][enemy.body] : 1;
+  return effect?.kind === 'weapon' ? WEAPON_VS_BODY[effect.weapon][enemy.body] : C.unarmedRate; // 素手は、どの体質にも同じだけ弱い
 }
 
 /** 付けた属性と、敵の属性の相性。砥石などの力が付いていればそちらが先、なければ残響の属性（通常攻撃に付く） */

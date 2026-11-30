@@ -7,7 +7,7 @@
 
 import { armorSaving, regenInterval, resistsChill } from './armor';
 import { BOSS_CONFIG, phaseOf, phaseSow, PHASE_MAX } from './bossPhase';
-import { buildPlayer, enemyHitDamage, hitAffinity, itemCapacity, playerHitDamage, swapWeapons, weaponTypeOf } from './combat';
+import { buildPlayer, capRate, enemyHitDamage, hitAffinity, hitBase, hitRate, itemCapacity, playerHitDamage, swapWeapons, weaponTypeOf } from './combat';
 import { RESONANCE, resonates } from './resonance';
 import { backwaterAtk, eclipseHeal, echoRate, echoSum, satedFeed, steamRate, gearName, hushedRange, lampRadius, lingerDamage, lootSeed, noFound, piercedCut, pocketGold, rollLoot, satietySaving, savesSatiety, shareHeal, slumberRate } from './echo';
 import { echoName } from './echo';
@@ -1030,7 +1030,7 @@ function playerAttack(state: ExploreState, target: MapEnemy): ExploreState {
   // 残響のおまけ：背水（HPが半分以下で攻撃力が上がる）・不意（不意打ちが強い）・寝息（眠っている敵）・残り火（燃えている敵）・
   // 追憶（前の通常攻撃と同じ敵）・絆（敵を倒したあとの1回）
   const echoes = state.stats.echoes;
-  const base = playerHitDamage({ ...state.stats, atk: state.stats.atk + backwaterAtk(state.stats) }, def);
+  const striker = { ...state.stats, atk: state.stats.atk + backwaterAtk(state.stats) };
   const surpriseRate = surprise ? ENEMY_CONFIG.surpriseMultiplier * echoRate(echoes, 'sneak') : 1;
   const echoBoost =
     slumberRate(echoes, target.asleep) *
@@ -1038,7 +1038,8 @@ function playerAttack(state: ExploreState, target: MapEnemy): ExploreState {
     (state.stats.lastStruck === target.uid ? echoRate(echoes, 'recall') : 1) *
     (1 + (state.stats.rally ?? 0) / 100) *
     steamRate(echoes); // 蒸気（炎＋氷）
-  const raw = Math.round(base * surpriseRate * echoBoost);
+  // 倍率（体質・属性・残響・物理の倍率・不意打ち・残響のおまけ）は、掛け合わせて maxRate 倍まで（重なりすぎて跳ね上がらないように）
+  const raw = Math.max(1, Math.round(hitBase(striker, def) * capRate(hitRate(striker, def) * surpriseRate * echoBoost)));
   // 貫きの残響：盾に防がれる分が減る
   let dmg = guarded ? Math.max(1, Math.round(raw * (1 - piercedCut(ENEMY_CONFIG.shieldCut, echoes)))) : raw;
   // コンボ：ハンマー × 凍結 ＝ 砕く（凍結は解ける）／ 剣 × 燃焼 ＝ 焼き斬り（残りの燃焼のダメージを一度に与え、火が消える）
@@ -1440,7 +1441,7 @@ function useSkill(state: ExploreState, dir: Dir | null): Result<ExploreState> {
       const target = s.enemies.find((e) => samePos(e.pos, at));
       if (!target) return err('向いた方向に敵がいない');
       const def = enemyDef(target);
-      const raw = playerHitDamage(s.stats, def) * (target.mode === 'wander' ? ENEMY_CONFIG.surpriseMultiplier : 1);
+      const raw = hitBase(s.stats, def) * capRate(hitRate(s.stats, def) * (target.mode === 'wander' ? ENEMY_CONFIG.surpriseMultiplier : 1)); // 倍率は合わせて maxRate 倍まで
       const cut = cutOf(target);
       const each = Math.max(1, Math.round(((raw * SKILL_CONFIG.slashRate) / SKILL_CONFIG.slashHits) * cut));
       s = { ...s, log: [...s.log, `${skill.name}！`], foes: [...s.foes, { kind: 'skill', weapon: 'sword', from, dir, path: [at] }, ...(cut < 1 ? [{ kind: 'block' as const, at }] : [])] };

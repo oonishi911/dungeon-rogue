@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPlayer, enemyHitDamage, playerHitDamage } from './combat';
+import { buildPlayer, enemyHitDamage, playerHitDamage, capRate, defRate } from './combat';
 import { COMBAT_CONFIG, ITEMS } from './data';
 import { ARMORED_ENEMY } from './enemies.fixtures';
 import { elementGuards } from './itemMaster';
@@ -176,8 +176,8 @@ describe('playerHitDamage（武器と体質）', () => {
 });
 
 describe('playerHitDamage（属性付与）', () => {
-  // 素手・攻撃力60、防御0、普通の体質の敵なら基礎ダメージ60
-  const withEnchant = (element: Element): PlayerStats => ({ ...buildPlayer([]), enchant: { element, hits: 5 } });
+  // 剣（普通の体質に1倍）・攻撃力60、防御0、普通の体質の敵なら基礎ダメージ60
+  const withEnchant = (element: Element): PlayerStats => ({ ...buildPlayer(['sword']), atk: 60, enchant: { element, hits: 5 } });
   const dmg = (enchant: Element, enemy: Element) => playerHitDamage(withEnchant(enchant), target('normal', enemy));
 
   it('弱点を突くと2倍、複合属性の弱点の成分なら1.5倍', () => {
@@ -198,5 +198,29 @@ describe('playerHitDamage（属性付与）', () => {
   it('関係のない属性には効果がない', () => {
     expect(dmg('fire', 'neutral')).toBe(60);
     expect(dmg('light', 'fire')).toBe(60);
+  });
+});
+
+describe('ダメージの式（2026-11-30。docs/damage-formula.md）', () => {
+  it('守りは割合で効く：守り0で1倍、守り100で半分。攻撃力が変わっても、同じ守りなら同じ割合', () => {
+    expect(defRate(0)).toBe(1);
+    expect(defRate(100)).toBe(0.5);
+    const p = (atk: number): PlayerStats => ({ ...buildPlayer(['sword']), atk });
+    const hard = { ...target('normal', 'neutral'), def: 30 };
+    const soft = { ...target('normal', 'neutral'), def: 0 };
+    expect(playerHitDamage(p(80), hard) / playerHitDamage(p(80), soft)).toBeCloseTo(playerHitDamage(p(260), hard) / playerHitDamage(p(260), soft), 1);
+  });
+
+  it('素手は、どの体質の敵にも、いちばん弱い武器より弱い', () => {
+    const bare = buildPlayer([]);
+    for (const body of ['normal', 'soft', 'hard', 'spirit'] as const) {
+      const foe = target(body, 'neutral');
+      for (const w of ['sword', 'hammer', 'staff'] as const) expect(playerHitDamage(buildPlayer([w]), foe)).toBeGreaterThan(playerHitDamage(bare, foe));
+    }
+  });
+
+  it('倍率は掛け合わせて maxRate 倍まで', () => {
+    expect(capRate(10)).toBe(COMBAT_CONFIG.maxRate);
+    expect(capRate(1.5)).toBe(1.5);
   });
 });
