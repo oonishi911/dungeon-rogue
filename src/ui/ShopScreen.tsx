@@ -42,7 +42,8 @@ export function ShopScreen({ dungeonName, intel, save, atEntry, onChange, onBack
     setError(null);
     if (next === 'buy' && tab === 'engrave') setTab('weapon');
   };
-  const [bagOpen, setBagOpen] = useState(true);
+  // 持っていくものの欄：スマホでは、たたんで始める（開くと一覧が隠れるため。2026-11-30）
+  const [bagOpen, setBagOpen] = useState(() => !(window.matchMedia?.('(max-width: 48rem)').matches ?? false));
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<ItemId | null>(null); // 説明を全部出している品物
   const { kit } = save;
@@ -122,10 +123,10 @@ export function ShopScreen({ dungeonName, intel, save, atEntry, onChange, onBack
       </div>
 
       {mode === 'equip' && (
-        // 情報屋の話から、持っているものでおすすめの装備にする（autoEquip.ts）。選んだ理由を出し、元に戻せる
+        // 「おすすめ装備」：情報屋の話から、持っているものでおすすめの装備にする（autoEquip.ts）。選んだ理由を出し、元に戻せる
         <div className="shop__auto">
-          <button type="button" className="primary shop__auto-go" onClick={autoEquip}>
-            情報屋の話から、おすすめを装備する
+          <button type="button" className="primary shop__auto-go" title="情報屋の話から、持っているものでおすすめの装備にする" onClick={autoEquip}>
+            おすすめ装備
           </button>
           {auto && (
             <div className="shop__auto-notes" role="status">

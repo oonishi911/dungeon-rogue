@@ -6385,3 +6385,60 @@ button {
   height: 100%;
 }
 
+
+/* ===== スマホの忘れ物屋：一覧を見やすく（2026-11-30。docs/shop-mobile.md） =====
+   それまでは画面の高さに収め、一覧の枠の中だけを動かしていたため、見出し・タブ・持ち物の欄に押されて、一覧が1件ぶんほどしか見えなかった。
+   スマホでは、画面全体を上下に動かす（見出しは上へ流れる）。品物の種類のタブは上に、持っていくものの欄は下に貼りつける。
+   品物の行は、名前と説明を横いっぱいに使い、値段・ボタンは下の段に右寄せで並べる */
+@media (max-width: 48rem) {
+  .shop.screen--fit {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .shop.screen--fit > .screen__scroll {
+    flex: none;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .shop__tabs {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin: 0 -1rem;
+    padding: 0.375rem 1rem;
+    background: var(--pine-deep);
+    box-shadow: 0 6px 10px -8px rgb(0 0 0 / 0.6);
+  }
+
+  .shop > .shop__bag {
+    position: sticky;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
+    z-index: 3;
+    box-shadow: 0 -8px 16px -6px rgb(0 0 0 / 0.55);
+  }
+
+  .shop__row {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    row-gap: 0.25rem;
+    padding: 0.5rem 0.625rem;
+  }
+
+  .shop__row .shop__icon {
+    margin-top: 0.15rem;
+  }
+
+  .shop__row > .shop__deal {
+    grid-column: 1 / -1;
+    max-width: none;
+    justify-content: flex-end;
+  }
+
+  .shop__auto-go {
+    min-height: 2.5rem;
+    padding: 0.4rem 1rem;
+  }
+}
