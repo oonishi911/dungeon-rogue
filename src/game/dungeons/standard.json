@@ -22,7 +22,7 @@
     "stayInRoom": true,
     "bossMinions": 0,
     "hpRate": 1,
-    "atkRate": 1,
+    "atkRate": 0.9,
     "floorHpRate": 0.15,
     "floorAtkRate": 0.08,
     "echoDrop": true,
