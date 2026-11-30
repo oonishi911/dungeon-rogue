@@ -102,7 +102,7 @@ describe('敵のマスターデータを扱う関数', () => {
     expect(masterProblems(m)).toHaveLength(1);
     m.enemies.goblin!.behaviors = ['ranged', 'ranged'];
     expect(masterProblems(m)).toHaveLength(1);
-    m.enemies.goblin!.behaviors = ['flying' as never];
+    m.enemies.goblin!.behaviors = ['teleport' as never];
     expect(masterProblems(m)).toHaveLength(1);
     delete m.enemies.goblin!.behaviors;
     expect(serializeEnemyMaster(m)).not.toContain('behaviors');

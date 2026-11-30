@@ -23,9 +23,12 @@ export function around9(center: Pos): Pos[] {
   return out;
 }
 
-/** 炎の敵は燃える床に、氷の敵は霜の床に、影響を受けない（石の壁・毒の霧は、どの敵にも効く） */
-export const immuneToField = (def: Pick<EnemyDef, 'element'>, kind: FieldKind): boolean =>
-  (kind === 'fire' && def.element === 'fire') || (kind === 'frost' && def.element === 'ice');
+/**
+ * 炎の敵は燃える床に、氷の敵は霜の床に、影響を受けない。
+ * 空を飛ぶ敵（行動の個性 flying）は、燃える床・霜の床・毒の霧のどれにも影響を受けない（2026-11-30）。石の壁は、どの敵も通れない
+ */
+export const immuneToField = (def: Pick<EnemyDef, 'element' | 'behaviors'>, kind: FieldKind): boolean =>
+  (kind !== 'stone' && (def.behaviors ?? []).includes('flying')) || (kind === 'fire' && def.element === 'fire') || (kind === 'frost' && def.element === 'ice');
 
 /** 石の壁があるマスか（主人公も敵も通れず、矢も通らない） */
 export const stoneAt = (fields: readonly Field[], pos: Pos): boolean => fields.some((f) => f.kind === 'stone' && samePos(f.pos, pos));

@@ -189,7 +189,7 @@ export interface Departure {
  * - alarm（見張り）：主人公に気付くと、叫んで、近く（5マス以内）の仲間3体までにも一斉に気付かせる（仲間は、自分で見つけるのを待たずに追ってくる）
  * - poison / chill / hunger（毒・鈍足・空腹）：攻撃が当たると、状態異常にさせることがある（ボスは今のところ与えない。詳しくは docs/status-spec.md）
  */
-export type EnemyBehavior = 'ranged' | 'charger' | 'shield' | 'summoner' | 'trail' | 'ambush' | 'alarm' | 'poison' | 'chill' | 'hunger';
+export type EnemyBehavior = 'ranged' | 'charger' | 'shield' | 'summoner' | 'trail' | 'ambush' | 'alarm' | 'poison' | 'chill' | 'hunger' | 'flying';
 
 // 敵の ID。敵の種類はプログラムに決め打ちせず、src/game/enemies.json にある敵がすべて（管理画面 ?view=admin の「敵」タブで足す・消すことができる）
 export type EnemyId = string;

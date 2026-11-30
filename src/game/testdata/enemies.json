@@ -188,6 +188,9 @@
       "def": 0,
       "element": "light",
       "body": "soft",
+      "behaviors": [
+        "flying"
+      ],
       "look": {
         "sprite": "fire_imp",
         "recolor": {
@@ -234,6 +237,9 @@
       "def": 0,
       "element": "light",
       "body": "spirit",
+      "behaviors": [
+        "flying"
+      ],
       "look": {
         "sprite": "poison_slime",
         "recolor": {
@@ -255,6 +261,9 @@
       "def": 0,
       "element": "dark",
       "body": "soft",
+      "behaviors": [
+        "flying"
+      ],
       "look": {
         "sprite": "venom_spider",
         "recolor": {
@@ -299,6 +308,9 @@
       "def": 10,
       "element": "dark",
       "body": "spirit",
+      "behaviors": [
+        "flying"
+      ],
       "look": {
         "sprite": "fire_imp",
         "recolor": {
@@ -480,6 +492,9 @@
       "def": 10,
       "element": "dark",
       "body": "spirit",
+      "behaviors": [
+        "flying"
+      ],
       "look": {
         "sprite": "fire_imp",
         "recolor": {
@@ -621,6 +636,9 @@
       "body": "hard",
       "physical": 0.75,
       "magic": 1.5,
+      "behaviors": [
+        "flying"
+      ],
       "look": {
         "sprite": "fire_drake",
         "recolor": {
