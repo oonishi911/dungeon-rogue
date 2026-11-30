@@ -133,55 +133,55 @@
       },
       {
         "name": "杖+1",
-        "atk": 10,
+        "atk": 15,
         "mag": 20,
         "price": 40
       },
       {
         "name": "杖+2",
-        "atk": 10,
+        "atk": 20,
         "mag": 30,
         "price": 70
       },
       {
         "name": "杖+3",
-        "atk": 10,
+        "atk": 25,
         "mag": 40,
         "price": 100
       },
       {
         "name": "杖+4",
-        "atk": 10,
+        "atk": 30,
         "mag": 50,
         "price": 150
       },
       {
         "name": "杖+5",
-        "atk": 20,
+        "atk": 35,
         "mag": 60,
         "price": 230
       },
       {
         "name": "杖+6",
-        "atk": 20,
+        "atk": 40,
         "mag": 70,
         "price": 340
       },
       {
         "name": "杖+7",
-        "atk": 20,
+        "atk": 45,
         "mag": 80,
         "price": 510
       },
       {
         "name": "杖+8",
-        "atk": 20,
+        "atk": 50,
         "mag": 90,
         "price": 770
       },
       {
         "name": "杖+9",
-        "atk": 20,
+        "atk": 55,
         "mag": 100,
         "price": 1150
       }
