@@ -2,7 +2,8 @@ import { ITEMS, TRAITS } from '../game/data';
 import { echoName, gearName } from '../game/echo';
 import { hasDungeon, dungeonOf } from '../game/dungeons';
 import type { ExploreResult } from '../game/exploreTypes';
-import { LOST, lost, rewindLines } from '../game/story';
+import { LOST, lost, NEXT_DIVE, RESULT_TITLES, rewindLines } from '../game/story';
+import type { CSSProperties } from 'react';
 import type { Departure } from '../game/types';
 import { ItemList } from './ItemIcon';
 
@@ -14,19 +15,27 @@ interface ResultScreenProps {
   onNextRun: () => void;
 }
 
+// 2026-12-02：ボスを倒したあとの余韻を壊さないよう、成績表ではなく「戻ってきた」場面にした（docs/post-boss.md）。
+// 見出しは静かな一文、どう終わったかは小さな見出しに。成績は、帳面に書きつけたように、1行ずつ浮かび上がる
+
 export function ResultScreen({ run, outcome, expedition, gold, onNextRun }: ResultScreenProps) {
-  const cleared = expedition.outcome === 'cleared';
+  const ending = expedition.outcome === 'cleared' ? 'cleared' : expedition.outcome === 'retired' ? 'retired' : 'defeated';
   const where = expedition.bossFloor ? '最深部' : `地下${expedition.floorReached}階`;
   const dungeonName = hasDungeon(outcome.dungeon) ? dungeonOf(outcome.dungeon).name : '';
+  const how = ending === 'cleared' ? '最深部まで、たどりついた' : ending === 'retired' ? `${where}で、引き返した` : `${where}で、力尽きた`;
+  let row = 0; // 帳面の行の番号（1行ずつ、少しずつ遅れて浮かぶ）
+  const line = (): CSSProperties => ({ '--i': row++ }) as CSSProperties;
 
   return (
-    <main className="screen screen--narrow screen--fit">
-      <header className="top">
+    <main className={`screen screen--narrow screen--fit result result--${ending}`}>
+      <header className="top result__top">
         <div>
-          <p className="top__run">
+          <p className="top__run result__where">
             {dungeonName}
+            {dungeonName && '　'}
+            {how}
           </p>
-          <h1 className="top__title">{cleared ? 'ダンジョンを踏破した' : expedition.outcome === 'retired' ? `${where}でリタイアした` : `${where}で力尽きた`}</h1>
+          <h1 className="top__title result__title">{RESULT_TITLES[ending]}</h1>
         </div>
       </header>
 
@@ -40,18 +49,20 @@ export function ResultScreen({ run, outcome, expedition, gold, onNextRun }: Resu
             ))}
           </div>
         )}
-        <h2 id="reveal-heading" className="panel__title">ダンジョンの正体</h2>
-        <p className="reveal__trait">{TRAITS[outcome.trait].name}のダンジョンだった</p>
-        <dl className="facts">
-          <div>
+        <h2 id="reveal-heading" className="panel__title result__ledger-title">書きとめたこと</h2>
+        <p className="reveal__trait result__line" style={line()}>
+          ここは、{TRAITS[outcome.trait].name}のダンジョンだった
+        </p>
+        <dl className="facts result__ledger">
+          <div className="result__line" style={line()}>
             <dt>持っていったもの</dt>
             <dd>{outcome.loadout.length ? <ItemList ids={outcome.loadout} /> : 'なし'}</dd>
           </div>
-          <div>
+          <div className="result__line" style={line()}>
             <dt>倒した敵</dt>
             <dd>{expedition.defeated}体</dd>
           </div>
-          <div>
+          <div className="result__line" style={line()}>
             <dt>持ち帰った{LOST.name}</dt>
             <dd>
               {lost(expedition.goldBrought)}
@@ -59,7 +70,7 @@ export function ResultScreen({ run, outcome, expedition, gold, onNextRun }: Resu
             </dd>
           </div>
           {expedition.found && (expedition.found.gear.length > 0 || expedition.found.echoes.length > 0) && (
-            <div>
+            <div className="result__line" style={line()}>
               <dt>拾った刻印武器と残響</dt>
               <dd>
                 {[...expedition.found.gear.map((g) => `${gearName(g.base)}（スロット${g.slots}）`), ...expedition.found.echoes.map(echoName)].join('、')}
@@ -68,7 +79,7 @@ export function ResultScreen({ run, outcome, expedition, gold, onNextRun }: Resu
             </div>
           )}
           {expedition.found && expedition.found.rings.length > 0 && (
-            <div>
+            <div className="result__line" style={line()}>
               <dt>拾った指輪</dt>
               <dd>
                 {expedition.found.rings.map((id) => ITEMS[id].name).join('、')}
@@ -76,15 +87,15 @@ export function ResultScreen({ run, outcome, expedition, gold, onNextRun }: Resu
               </dd>
             </div>
           )}
-          <div>
+          <div className="result__line" style={line()}>
             <dt>貯めた{LOST.name}</dt>
             <dd>{lost(gold)}（次の{LOST.shop}で使える。使わなかった道具は倉庫に戻った）</dd>
           </div>
         </dl>
       </section>
 
-      <button type="button" className="primary primary--wide" onClick={onNextRun}>
-        次の挑戦を始める
+      <button type="button" className="primary primary--wide result__next" style={{ '--i': row + 1 } as CSSProperties} onClick={onNextRun}>
+        {NEXT_DIVE}
       </button>
     </main>
   );

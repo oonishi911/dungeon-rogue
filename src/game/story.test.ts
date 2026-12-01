@@ -4,7 +4,7 @@ import { ENEMIES } from './data';
 import { newSave } from './save';
 import { ask, startInformant } from './informant';
 import { VOICES } from './informantVoice';
-import { ENDING, FRAGMENTS, HOTLINES, ROOM_STAGE_MAX, lost, LOST, roomStage, toneOf, MEMORIES, MEMORY_COUNT, NOTICE, REWIND_LINES, recall, rewindLines, roomScene, ROOM_CHANGES, ROOM_FIRST, ROOM_WISH } from './story';
+import { ENDING, FRAGMENTS, HOTLINES, ROOM_STAGE_MAX, lost, LOST, roomStage, toneOf, MEMORIES, MEMORY_COUNT, NOTICE, REWIND_LINES, recall, rewindLines, roomScene, ROOM_CHANGES, ROOM_FIRST, ROOM_WISH, BOSS_FALLS, fallLines, RESULT_TITLES } from './story';
 
 const BOSSES = Object.keys(MEMORIES);
 
@@ -139,5 +139,24 @@ describe('店と情報屋（忘れ物・口調・部屋）', () => {
       const all = [v.greeting('あそこ', 2), v.farewell, v.trait.clear('炎'), v.trait.vague('a', 'b'), v.body.clear('硬い', v.weak.magic), v.body.vague('a', 'b', 'c', 'd'), v.boss.clear('x', 'y', 'z'), v.boss.vague('a', 'b'), v.boss.unknown, v.weak.magic, v.weak.physical, v.weak.none];
       for (const t of all) expect(t.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('ボスを倒したあとの言葉（docs/post-boss.md）', () => {
+  it('5体のボスには、それぞれの倒れ方の一文がある。ないボスは「○○が、倒れた。」', () => {
+    for (const boss of Object.keys(MEMORIES)) expect(BOSS_FALLS[boss]).toBeTruthy();
+    expect(fallLines('flame_beast', '炎の魔獣', 'memory').fall).toBe('炎の魔獣が、崩れ落ちた。');
+    expect(fallLines('unknown', '大トカゲ', 'none').fall).toBe('大トカゲが、倒れた。');
+  });
+
+  it('次に出る場面で、添える一文とボタンが変わる。「！」は使わない', () => {
+    expect(fallLines('flame_beast', '炎の魔獣', 'memory').button).toBe('記憶をたどる');
+    expect(fallLines('flame_beast', '炎の魔獣', 'fragment').button).toBe('記憶をたどる');
+    expect(fallLines('flame_beast', '炎の魔獣', 'none').button).toBe('外へ出る');
+    for (const after of ['memory', 'fragment', 'none'] as const) {
+      const l = fallLines('flame_beast', '炎の魔獣', after);
+      expect(`${l.fall}${l.after}${l.button}`).not.toContain('！');
+    }
+    for (const t of Object.values(RESULT_TITLES)) expect(t).not.toContain('！');
   });
 });

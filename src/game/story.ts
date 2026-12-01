@@ -166,3 +166,41 @@ export const toneOf = (memories: number): Tone => (memories >= 4 ? 2 : memories 
 /** 部屋の背景の進み具合（0〜8）：思い出した記憶の数 ＋ 5つそろったあとのかけらの数（3つまで） */
 export const ROOM_STAGE_MAX = MEMORY_COUNT + 3;
 export const roomStage = (save: Pick<SaveData, 'memories' | 'fragments'>): number => Math.min(ROOM_STAGE_MAX, save.memories.length + Math.min(3, save.fragments));
+
+// ===== ボスを倒したあとの言葉（2026-12-02。docs/post-boss.md） =====
+// ゲームの言葉（「踏破した！」など）ではなく、記憶の場面と同じ、静かな語り口にそろえる。
+
+/** ボスが倒れたときの一文（ダンジョンの中で、黒い煙の中から浮かぶ）。ないボスは「○○が、倒れた。」 */
+export const BOSS_FALLS: Record<string, string> = {
+  flame_beast: '炎の魔獣が、崩れ落ちた。',
+  ice_colossus: '氷の巨像が、音もなく砕けた。',
+  ogre_chief: '鬼の首領が、膝をついた。',
+  light_guardian: '光の守護者が、ほどけて消えた。',
+  dark_lord: '闇の王が、溶けていく。',
+};
+
+/** 倒れたあとに、うすく添える一文。次に出る場面（記憶・かけら・なし）で変える */
+export const AFTER_FALL = {
+  memory: '……何かを、思い出しかけている。',
+  fragment: '……また、あの部屋のにおいがした。',
+  none: '静けさだけが、残った。',
+} as const;
+export type AfterFall = keyof typeof AFTER_FALL;
+
+/** 倒れたあとのボタン（記憶・かけらが出るときは、それをたどる） */
+export const AFTER_FALL_BUTTON: Record<AfterFall, string> = { memory: '記憶をたどる', fragment: '記憶をたどる', none: '外へ出る' };
+
+/** ボスが倒れたときの言葉 */
+export function fallLines(boss: string, bossName: string, after: AfterFall): { fall: string; after: string; button: string } {
+  return { fall: BOSS_FALLS[boss] ?? `${bossName}が、倒れた。`, after: AFTER_FALL[after], button: AFTER_FALL_BUTTON[after] };
+}
+
+/** 結果の画面の見出し（どう終わったか） */
+export const RESULT_TITLES = {
+  cleared: '外は、まだ暗かった。',
+  retired: '足音だけが、ついてきた。',
+  defeated: '目を開けると、祠の入口にいた。',
+} as const;
+
+/** 結果の画面の、次へ進むボタン */
+export const NEXT_DIVE = 'また、潜る';

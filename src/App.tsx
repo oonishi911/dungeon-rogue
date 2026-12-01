@@ -76,7 +76,8 @@ export function App() {
   const [bestiaryOpen, setBestiaryOpen] = useState(false);
   // 情報屋の音楽：情報屋と店の画面にいるあいだ流す（設定で切れる。docs/informant-music.md）
   const feel = useSyncExternalStore(subscribeFeel, feelSettings);
-  const preparing = loaded && !notice && (stage.kind === 'informant' || stage.kind === 'shop');
+  // 2026-12-02：結果の画面と、ダンジョンを選ぶ画面でも流す（潜っていないあいだは、ひとつながりの音楽に。docs/post-boss.md）
+  const preparing = loaded && !notice && (stage.kind === 'informant' || stage.kind === 'shop' || stage.kind === 'result' || stage.kind === 'choose');
   useEffect(() => setInformantMusic(preparing && feel.informantMusic), [preparing, feel.informantMusic]);
   if (!loaded) return <LoadingScreen onDone={() => setLoaded(true)} />;
   if (notice) {
@@ -186,6 +187,8 @@ export function App() {
             }
           }}
           guardBack
+          // ボスを倒したあとに出る場面（記憶・かけら・なし）。倒れたときの言葉とボタンを変える（docs/post-boss.md）
+          afterClear={recall(save, bossOf(outcome.dungeon, outcome.trait)).scene?.kind ?? 'none'}
           // 「中断してもどる」：いまの状態は1手ごとに保存してあるので、保存した続きを「続きから」の画面に出す
           onSuspend={() => {
             const saved = loadRun();
