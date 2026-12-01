@@ -10,7 +10,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from 'react';
 import { playSynth, preloadSounds, setAmbient, setBossMusic } from '../audio/sound';
-import { SPELLS } from '../game/data';
+import { ENEMIES, SPELLS } from '../game/data';
 import { dungeonOfState, isBossFloor, step, upStairs, viewRadius } from '../game/explore';
 import { DIR_DELTA, type Dir, type ExploreAction, type ExploreState } from '../game/exploreTypes';
 import { dirToward, samePos, visibleTiles } from '../game/exploreSight';
@@ -28,6 +28,8 @@ import { feelSettings, subscribeFeel } from './feelSettings';
 import { shouldDraw } from './graphicsQuality';
 import { BossSmoke } from './BossSmoke';
 import { RareGet } from './RareGet';
+import { fallLines, type AfterFall } from '../game/story';
+import { bossOf } from '../game/informant';
 import { EntrySmoke } from './EntrySmoke';
 import { ENTRY } from './entrySmoke';
 import { RARE_FX_MS, rareFinds, topTier, type RareFind } from './rareFind';
@@ -62,9 +64,13 @@ interface ExploreScreenProps {
   guardBack?: boolean; // ブラウザの「戻る」を一度受け止めて、ページを離れるかを確かめる
   onSuspend?: () => void; // 「中断してもどる」：探索はそのまま残して、「続きから」の画面へ行く
   devBest?: boolean; // 開発用画面で、いちばん強い装備で試しているか（切り替えのリンクを出す）
+  afterClear?: AfterFall; // ボスを倒したあとに出る場面（記憶・かけら・なし）。倒れたときの言葉とボタンを変える。省略すると記憶
 }
 
-export function ExploreScreen({ start, run: runNumber, onFinish, onProgress, guardBack = false, onSuspend, devBest }: ExploreScreenProps) {
+/** 終わったあと、次の画面へ移る前に、画面を暗く落とす時間（ミリ秒） */
+const CLOSE_MS = 700;
+
+export function ExploreScreen({ start, run: runNumber, onFinish, onProgress, guardBack = false, onSuspend, devBest, afterClear = 'memory' }: ExploreScreenProps) {
   // 3D表示ができない環境（WebGL2 が使えない、3D表示を作れなかった）では、遊べないことを伝える
   const [no3d, setNo3d] = useState(() => !webglAvailable());
   const [state, setState] = useState<ExploreState>(start);
@@ -486,6 +492,7 @@ export function ExploreScreen({ start, run: runNumber, onFinish, onProgress, gua
 
   // ブラウザの「戻る」を一度受け止める（見張りの仕組みは backGuard.ts）
   const { leaving, stay, leave } = useBackGuard(guardBack);
+  const [closing, setClosing] = useState(false); // 終わったあと、次の画面へ移る前に暗く落としているところ
 
   // ダンジョンにいるあいだ、特性の環境音を流す（探索画面を離れたら止める）
   useEffect(() => {
@@ -992,7 +999,24 @@ export function ExploreScreen({ start, run: runNumber, onFinish, onProgress, gua
               }}
             />
           )}
-          {ended && !leaving && !(state.outcome === 'cleared' && rareShowing) && <EndingPanel text={lastLog} onFinish={onFinish && (() => onFinish(state))} onRestart={restart} smoke={state.outcome === 'cleared' && feel.endFx && !no3d} />}
+          {ended && !leaving && !(state.outcome === 'cleared' && rareShowing) && (
+            <EndingPanel
+              text={lastLog}
+              // ボスを倒したとき：ゲームの言葉ではなく、記憶の場面と同じ静かな語り口で（docs/post-boss.md）
+              fall={state.outcome === 'cleared' ? fallLines(bossOf(state.dungeon, state.trait), ENEMIES[bossOf(state.dungeon, state.trait)]?.name ?? 'ボス', afterClear) : undefined}
+              onFinish={
+                onFinish &&
+                (() => {
+                  // 画面を暗く落としてから、次の画面へ（記憶の場面が、暗闇から浮かび上がるように）
+                  setClosing(true);
+                  window.setTimeout(() => onFinish(state), CLOSE_MS);
+                })
+              }
+              onRestart={restart}
+              smoke={state.outcome === 'cleared' && feel.endFx && !no3d}
+            />
+          )}
+          {closing && <div className="explore__closing" aria-hidden="true" />}
           {/* 記録：パソコンでは3D画面の左下に半透明で重ねる（スマホでは出さず、いちばん新しい1行を3D画面の上に重ねる） */}
           <section className="explore__log-panel" aria-labelledby="explore-log">
             <h2 id="explore-log" className="panel__title">

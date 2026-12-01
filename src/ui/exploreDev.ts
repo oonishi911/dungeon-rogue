@@ -65,7 +65,7 @@ export function devBestHref(best: boolean, trait: TraitId): string {
 /** ?cleared=1 なら、ボスを倒したあと（踏破）の状態で始める（踏破の演出・黒い煙の確認用） */
 export function devCleared(state: ExploreState): ExploreState {
   if (!new URLSearchParams(location.search).has('cleared')) return state;
-  return { ...state, outcome: 'cleared', log: [...state.log, 'ボスを倒した。ダンジョンを踏破した！'] };
+  return { ...state, outcome: 'cleared', log: [...state.log, 'ダンジョンを踏破した'] };
 }
 
 /** ?rare=epic（とても珍しい）・?rare=rare（珍しい）なら、始めて少したったら、珍しいものを手に入れた演出を見せる（演出の確認用） */

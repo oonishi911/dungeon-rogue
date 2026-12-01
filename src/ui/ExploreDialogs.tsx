@@ -1,5 +1,7 @@
 // 探索画面の3D画面に重ねて出す、確かめる画面と、終わったときの画面。
 
+import type { CSSProperties } from 'react';
+
 /** 「戻る」が押されたとき、ページを離れるかを確かめる */
 export function LeaveDialog({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
   return (
@@ -35,16 +37,47 @@ export function RetireDialog({ onCancel, onRetire }: { onCancel: () => void; onR
 }
 
 /** 探索が終わったとき。結果の画面へ進む（開発用では、同じ条件でやり直す） */
-export function EndingPanel({ text, onFinish, onRestart, smoke = false }: { text: string | undefined; onFinish?: () => void; onRestart: () => void; smoke?: boolean }) {
+/**
+ * 探索が終わったときの表示。fall（ボスを倒したとき）があれば、倒れたときの一文を一文字ずつにじませて出し、
+ * うすい一文と、次の場面へのボタンを添える（2026-12-02。docs/post-boss.md）
+ */
+export function EndingPanel({
+  text,
+  fall,
+  onFinish,
+  onRestart,
+  smoke = false,
+}: {
+  text: string | undefined;
+  fall?: { fall: string; after: string; button: string };
+  onFinish?: () => void;
+  onRestart: () => void;
+  smoke?: boolean;
+}) {
   return (
-    <div className={`explore__ending${smoke ? ' explore__ending--smoke' : ''}`}>
-      <p>{text}</p>
+    <div className={`explore__ending${smoke ? ' explore__ending--smoke' : ''}${fall ? ' explore__ending--fall' : ''}`}>
+      {fall ? (
+        <>
+          <p className="explore__fall" aria-label={fall.fall}>
+            {[...fall.fall].map((ch, i) => (
+              <span key={i} aria-hidden="true" style={{ '--i': i } as CSSProperties}>
+                {ch}
+              </span>
+            ))}
+          </p>
+          <p className="explore__after" style={{ '--n': [...fall.fall].length } as CSSProperties}>
+            {fall.after}
+          </p>
+        </>
+      ) : (
+        <p>{text}</p>
+      )}
       {onFinish ? (
-        <button type="button" className="primary" onClick={onFinish}>
-          結果を見る
+        <button type="button" className={fall ? 'explore__fall-go' : 'primary'} style={fall ? ({ '--n': [...fall.fall].length } as CSSProperties) : undefined} onClick={onFinish}>
+          {fall ? fall.button : '結果を見る'}
         </button>
       ) : (
-        <button type="button" className="primary" onClick={onRestart}>
+        <button type="button" className={fall ? 'explore__fall-go' : 'primary'} style={fall ? ({ '--n': [...fall.fall].length } as CSSProperties) : undefined} onClick={onRestart}>
           もう一度歩く
         </button>
       )}

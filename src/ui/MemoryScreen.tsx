@@ -2,7 +2,8 @@
 // 部屋の場面は、静かに浮かび上がる。記憶は、書きなぐった文字で出す（重ね書き・取り消し線・塗りつぶし。scrawl.ts）。
 // 最後の記憶のあとは、最後の場面。ひとつずつ、タップで進む。
 
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { setRoomTone } from '../audio/sound';
 import { MemoryMovie } from './MemoryMovie';
 import { MOVIES, type MovieDef } from './memoryMovie';
 import { scrawl, type ScrawlItem } from './scrawl';
@@ -40,10 +41,16 @@ export function MemoryScreen({ scene, onDone }: MemoryScreenProps) {
   const page = pages[at]!;
   const last = at === pages.length - 1;
   const next = () => (last ? onDone() : setAt(at + 1));
+  // 静かな場面（部屋・最後の場面）では、部屋の音（時計・遠い音）を流す。動く記憶の場面には、その場面の音があるので止める
+  const quietPage = !(page.kind === 'scrawl' && page.movie);
+  useEffect(() => {
+    setRoomTone(quietPage);
+  }, [quietPage]);
+  useEffect(() => () => setRoomTone(false), []);
 
   return (
     <main
-      className={`screen screen--narrow memory memory--${page.kind}${page.kind === 'scrawl' && page.movie ? ` memory--movie memory--${page.movie.style}` : ''}`}
+      className={`screen screen--narrow memory memory--${page.kind}${at === 0 ? ' memory--arrive' : ''}${page.kind === 'scrawl' && page.movie ? ` memory--movie memory--${page.movie.style}` : ''}`}
       style={page.kind === 'scrawl' && page.movie ? ({ '--mm-duration': page.movie.duration } as CSSProperties) : undefined}
     >
       {/* ページが変わるたびに、最初から1行ずつ出し直す（key） */}

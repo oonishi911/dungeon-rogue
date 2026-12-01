@@ -6442,3 +6442,211 @@ button {
     padding: 0.4rem 1rem;
   }
 }
+
+/* ===== ボスを倒したあと（2026-12-02。docs/post-boss.md） ===== */
+/* 倒れたときの一文：黒い煙の中から、一文字ずつ、にじむように浮かぶ。記憶の場面と同じ書体・語り口 */
+.explore__ending--fall {
+  gap: 1.1rem;
+  padding: 1.5rem;
+}
+
+.explore__fall {
+  font-family: var(--serif);
+  font-size: clamp(1.15rem, 5.2vw, 1.9rem); /* スマホでも1行に収まる大きさ */
+  white-space: nowrap;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #e9e1d2;
+  text-shadow: 0 0 14px rgb(0 0 0 / 0.9);
+  line-height: 1.6;
+}
+
+.explore__fall span {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(6px);
+  animation: fall-ink 0.9s ease-out forwards;
+  animation-delay: calc(0.2s + var(--i) * 0.07s);
+}
+
+.explore__after {
+  font-family: var(--serif);
+  font-size: var(--step-0);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: #9d9486;
+  opacity: 0;
+  animation: fall-fade 1.6s ease-out forwards;
+  animation-delay: calc(0.9s + var(--n) * 0.07s);
+}
+
+/* 次へのボタン：ゲームのボタンではなく、うすい枠の文字。遅れて静かに出る */
+.explore__fall-go {
+  margin-top: 0.6rem;
+  padding: 0.55rem 1.6rem;
+  border: 1px solid rgb(233 225 210 / 0.35);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.25);
+  color: #e9e1d2;
+  font-family: var(--serif);
+  font-size: var(--step-0);
+  letter-spacing: 0.2em;
+  cursor: pointer;
+  opacity: 0;
+  animation: fall-fade 1.2s ease-out forwards;
+  animation-delay: calc(1.8s + var(--n) * 0.07s);
+}
+
+.explore__fall-go:hover,
+.explore__fall-go:focus-visible {
+  border-color: rgb(233 225 210 / 0.75);
+  background: rgb(0 0 0 / 0.45);
+}
+
+/* 次の画面へ移る前に、暗く落とす */
+.explore__closing {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #050407;
+  pointer-events: none;
+  animation: fall-fade 0.7s ease-in forwards;
+}
+
+@keyframes fall-ink {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(0.15em);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+@keyframes fall-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 記憶の画面：暗闇から、ゆっくり浮かび上がる（ダンジョンの暗転から、途切れずにつながるように） */
+.memory--arrive::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: #050407;
+  pointer-events: none;
+  animation: memory-arrive 2.2s ease-out forwards;
+}
+
+@keyframes memory-arrive {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .explore__fall span,
+  .explore__after,
+  .explore__fall-go {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+
+  .memory--arrive::after,
+  .explore__closing {
+    animation-duration: 0.2s;
+  }
+}
+
+/* ===== 結果の画面：戻ってきた場面（2026-12-02。docs/post-boss.md） ===== */
+.result {
+  animation: memory-arrive-in 1.6s ease-out both;
+}
+
+@keyframes memory-arrive-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.result__where {
+  letter-spacing: 0.12em;
+}
+
+.result__title {
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.result .reveal__trait {
+  font-size: var(--step-1);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.result__ledger-title {
+  letter-spacing: 0.2em;
+  color: var(--bone-dim);
+  font-size: var(--step-0);
+}
+
+/* 帳面の行：点線の罫で区切り、1行ずつ、にじむように浮かぶ */
+.result__ledger {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+.result__ledger > div {
+  padding: 0.55rem 0;
+  border-bottom: 1px dotted rgb(236 229 211 / 0.18);
+}
+
+.result__ledger dt {
+  letter-spacing: 0.08em;
+}
+
+.result__ledger dd {
+  font-family: var(--serif);
+  font-weight: 500;
+}
+
+.result__line {
+  opacity: 0;
+  animation: fall-ink 1s ease-out forwards;
+  animation-delay: calc(0.9s + var(--i) * 0.28s);
+}
+
+.result__next {
+  opacity: 0;
+  letter-spacing: 0.3em;
+  animation: fall-fade 1s ease-out forwards;
+  animation-delay: calc(0.9s + var(--i) * 0.28s);
+}
+
+.result .rewind {
+  animation: fall-fade 1.4s ease-out 0.4s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result,
+  .result__line,
+  .result__next,
+  .result .rewind {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+}
