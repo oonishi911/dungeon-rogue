@@ -5,7 +5,7 @@
 //
 // 重ね順（下から）：後ろの光（DOM）→ canvas（型ごとの粒 → 四方から迫る闇・霜 → 声の波）→ 文字 → フラッシュ → 冷めた色 → フィルムの粒
 
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { openSoundBus } from '../audio/sound';
 import { darkPainter } from './darkPainter';
 import { flamePainter } from './flamePainter';
@@ -111,6 +111,27 @@ export function MemoryMovie({ movie, items, text, echo, seed }: MemoryMovieProps
     scheduleMovieSound(bus.ctx, bus.out, movie, writes, bus.ctx.currentTime + 0.02, { seed }); // 画面の時計と同じ瞬間に始まるよう、予約の余裕は小さく。seed：赤い線の向き
     return bus.close;
   }, [movie, writes, seed]);
+
+  // 画面に収める（2026-12-02）：文字が大きい場面（炎など）は、スマホの縦の長さに収まらず、倒したボスの一文や「つづける」がはみ出していた。
+  // 文字と一文の高さを測り、収まらなければ、文字を小さくする（--mm-fit。書かれていく前から、場所は決まっているので、はじめに一度測れば足りる）
+  useLayoutEffect(() => {
+    const el = body.current;
+    const main = el?.closest('main');
+    if (!el || !main) return;
+    const fit = () => {
+      el.style.setProperty('--mm-fit', '1');
+      const cs = getComputedStyle(main);
+      const next = main.querySelector('.memory__next') as HTMLElement | null;
+      // 画面は中身に合わせて伸びるので、画面の高さではなく、窓の高さで測る
+      const avail = window.innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (next?.offsetHeight ?? 0) - parseFloat(cs.rowGap || '0') - 8;
+      const need = el.scrollHeight;
+      if (need > avail && avail > 0) el.style.setProperty('--mm-fit', String(Math.max(0.6, avail / need).toFixed(3)));
+    };
+    fit();
+    void document.fonts?.ready.then(fit);
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
 
   useEffect(() => {
     const cv = canvas.current;

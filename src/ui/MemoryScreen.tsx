@@ -19,6 +19,9 @@ type Page =
   | { kind: 'quiet'; lines: string[]; faint?: string } // 静かな文章。faint：最後に、うすく添える一文
   | { kind: 'scrawl'; items: ScrawlItem[]; text: string; echo: string; seed: string; movie?: MovieDef }; // movie：あれば、時間で動かす（memoryMovie.ts）
 
+/** 次の場面へ進むとき、暗く落とす時間（ミリ秒） */
+const LEAVE_MS = 800;
+
 /** 動きを減らす設定のときは、動く場面にしない（これまでの記憶の画面のまま） */
 const reduceMotion = (): boolean => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -40,7 +43,17 @@ export function MemoryScreen({ scene, onDone }: MemoryScreenProps) {
   const [at, setAt] = useState(0);
   const page = pages[at]!;
   const last = at === pages.length - 1;
-  const next = () => (last ? onDone() : setAt(at + 1));
+  // 次へ進むときは、ぷつりと切り替えず、暗く落としてから（2026-12-02。docs/post-boss.md）
+  const [leaving, setLeaving] = useState(false);
+  const next = () => {
+    if (leaving) return;
+    setLeaving(true);
+    window.setTimeout(() => {
+      setLeaving(false);
+      if (last) onDone();
+      else setAt(at + 1);
+    }, reduceMotion() ? 150 : LEAVE_MS);
+  };
   // 静かな場面（部屋・最後の場面）では、部屋の音（時計・遠い音）を流す。動く記憶の場面には、その場面の音があるので止める
   const quietPage = !(page.kind === 'scrawl' && page.movie);
   useEffect(() => {
@@ -50,7 +63,8 @@ export function MemoryScreen({ scene, onDone }: MemoryScreenProps) {
 
   return (
     <main
-      className={`screen screen--narrow memory memory--${page.kind}${at === 0 ? ' memory--arrive' : ''}${page.kind === 'scrawl' && page.movie ? ` memory--movie memory--${page.movie.style}` : ''}`}
+      key={at} // 場面ごとに、暗闇から浮かび上がらせ直す
+      className={`screen screen--narrow memory memory--${page.kind} memory--arrive${leaving ? ' memory--leaving' : ''}${page.kind === 'scrawl' && page.movie ? ` memory--movie memory--${page.movie.style}` : ''}`}
       style={page.kind === 'scrawl' && page.movie ? ({ '--mm-duration': page.movie.duration } as CSSProperties) : undefined}
     >
       {/* ページが変わるたびに、最初から1行ずつ出し直す（key） */}

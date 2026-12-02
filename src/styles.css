@@ -3833,18 +3833,21 @@ button {
 
 .memory__next {
   justify-self: end;
-  padding: 0.7rem 1.4rem;
-  border: 1px solid #5c4a44;
-  border-radius: 0.25rem;
-  background: transparent;
-  color: #cbbfae;
+  padding: 0.6rem 1.6rem;
+  border: 1px solid rgb(233 225 210 / 0.35); /* 2026-12-02：倒した直後の「記憶をたどる」と同じ、うすい枠の文字にそろえた */
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.25);
+  color: #e9e1d2;
   font-family: var(--serif);
   font-size: var(--step-0);
+  letter-spacing: 0.2em;
   cursor: pointer;
 }
 
-.memory__next:hover {
-  background: rgba(255, 255, 255, 0.06);
+.memory__next:hover,
+.memory__next:focus-visible {
+  border-color: rgb(233 225 210 / 0.75);
+  background: rgb(0 0 0 / 0.45);
 }
 
 /* 動く場面（MemoryMovie.tsx。docs/memory-movie.md）：後ろの光・炎・闇・フラッシュと、書かれていく文字 */
@@ -3925,7 +3928,7 @@ button {
 /* 細い画面の端から文字がはみ出さないよう、少し内側に寄せ、少し小さくし、1行ずつの横ずれ（shift）を半分にする */
 .mm__scrawl {
   padding-inline: 3%;
-  font-size: min(1.5rem, 7vw); /* とても狭い画面では、少し小さく（390px 以上は、これまでと同じ） */
+  font-size: calc(min(1.5rem, 7vw) * var(--mm-fit, 1)); /* とても狭い画面では、少し小さく（390px 以上は、これまでと同じ）。縦に収まらなければ、さらに小さく（MemoryMovie.tsx の --mm-fit） */
 }
 
 .mm__scrawl .scrawl__line,
@@ -3946,7 +3949,11 @@ button {
 
 /* 倒したボスの一文：ぼやけて広がった字が、静かに焦点を結ぶ */
 .mm__echo {
-  color: #d2cabe;
+  color: #d9cfbf;
+  font-size: var(--step-0);
+  letter-spacing: 0.04em;
+  line-height: 1.9;
+  text-shadow: 0 0 10px rgb(0 0 0 / 0.85); /* 炎や光の上でも読めるよう */
   line-break: strict; /* 倒したボスの一文は、ふつうの文字なので、ブラウザの折り返しに任せる（句読点を行の頭に置かない・文節で折り返す） */
   word-break: auto-phrase;
   animation: mm-echo-in 2.8s cubic-bezier(0.2, 0.6, 0.2, 1) forwards;
@@ -6546,6 +6553,16 @@ button {
   animation: memory-arrive 2.2s ease-out forwards;
 }
 
+.memory--leaving::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 41;
+  background: #050407;
+  pointer-events: none;
+  animation: fall-fade 0.8s ease-in forwards;
+}
+
 @keyframes memory-arrive {
   from {
     opacity: 1;
@@ -6564,6 +6581,7 @@ button {
   }
 
   .memory--arrive::after,
+  .memory--leaving::before,
   .explore__closing {
     animation-duration: 0.2s;
   }
