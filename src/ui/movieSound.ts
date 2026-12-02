@@ -136,17 +136,31 @@ export interface MovieSoundOptions {
   only?: ReadonlySet<SoundCue['kind']>; // この音だけ鳴らす（確かめるとき）
 }
 
+/**
+ * 場面ごとの音の大きさの合わせ（dB。2026-12-02）。5つの場面を書き出して測ると、平均の大きさが最大6dBほど違い
+ * （光の守護者が小さく、鬼の首領が大きい）、鬼の首領は、膝をつく衝撃で割れるほど大きかった。平均を約 -23dB にそろえる
+ */
+export const MOVIE_TRIM_DB: Readonly<Record<MovieDef['style'], number>> = { flame: -3, ice: -0.6, ogre: -5.5, light: 1, dark: -2 }; // 割れ止めが自動で持ち上げる分（約2dB）も引いておく
+
 /** 場面の音を、start（AudioContext の時刻）を場面の 0 秒として、すべて予約する */
 export function scheduleMovieSound(ctx: AudioContext, out: AudioNode, movie: MovieDef, writes: readonly Write[], start: number, opts: MovieSoundOptions = {}): void {
   // まとめ：全体を、ゆるく圧縮して、ひとつの音にまとめる
   const mix = ctx.createGain();
+  mix.gain.value = Math.pow(10, (MOVIE_TRIM_DB[movie.style] ?? 0) / 20);
   const glue = ctx.createDynamicsCompressor();
   glue.threshold.value = -20;
   glue.knee.value = 8;
   glue.ratio.value = 2.2;
   glue.attack.value = 0.025;
   glue.release.value = 0.3;
-  mix.connect(glue).connect(out); // 持ち上げはしない（割れ止めの手前に、ゆとりを残す）
+  // 割れ止め（2026-12-02）：鬼の首領が膝をつく衝撃などの、一瞬の大きな音が割れないよう、最後に速く抑える
+  const limit = ctx.createDynamicsCompressor();
+  limit.threshold.value = -4;
+  limit.knee.value = 0;
+  limit.ratio.value = 20;
+  limit.attack.value = 0.002;
+  limit.release.value = 0.12;
+  mix.connect(glue).connect(limit).connect(out); // 持ち上げはしない
   // 場面の響き
   const space = sceneSpace(ctx);
   space.connect(mix);
